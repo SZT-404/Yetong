@@ -1,0 +1,20 @@
+{
+  "name": "yetong-desktop",
+  "interface": {
+    "displayName": "夜瞳 3"
+  },
+  "plugins": [
+    {
+      "name": "yetong",
+      "source": {
+        "source": "local",
+        "path": "./plugins/yetong-chat"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

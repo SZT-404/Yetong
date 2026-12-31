@@ -1,0 +1,25 @@
+{
+  "name": "yetong",
+  "version": "3.3.40",
+  "description": "在对话里调节夜瞳龙娘背景，或在聊天窗口内侧展开调节卡片。",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "夜瞳",
+    "shortDescription": "直接调整龙娘聊天背景",
+    "longDescription": "在聊天里调节龙娘背景、更换主题。关闭背景时仍可点击「夜瞳调节」。要同时收起背景与按钮，请停用插件。",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "打开夜瞳调节卡",
+      "开启夜瞳背景",
+      "关闭夜瞳背景"
+    ],
+    "brandColor": "#968AFF",
+    "composerIcon": "./assets/iris.svg",
+    "logo": "./assets/iris.svg"
+  }
+}

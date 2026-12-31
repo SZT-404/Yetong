@@ -1,0 +1,41 @@
+﻿夜瞳 3.3.40 ｜ 构建和复查
+
+需要 Windows 10/11 x64 和 .NET Framework 4.8。请在可写目录完整解压。日常使用无需构建安装包。
+
+本地构建
+
+双击根目录 Build.cmd，或在根目录用允许运行本地脚本的 PowerShell 执行
+& .\Source\build.ps1
+
+两个入口共享 Source\Yetong.rsp。使用系统自带的 .NET Framework 64 位编译器，输出根目录 Yetong.exe，不需要联网还原依赖。不要单独移动程序。Art\Signal.png、Art\Shift.png 在运行时读取，开场原画 Art\Opening.png、翼图 Art\Wing.png 和面板 XAML 已嵌入。
+
+本机测试
+
+先编译。下列两种测试均需要交互式 Windows 桌面，会创建短暂测试窗口，输出位于 Build。请使用允许执行项目脚本的 PowerShell。
+
+没有运行 ChatGPT 时执行
+& .\Tests\Test.ps1 -Offline
+
+完整检查时保持受支持的 ChatGPT 主窗口打开，取消最小化，确保任务栏可用，再执行
+& .\Tests\Test.ps1
+
+完整检查增加真实窗口、任务栏、弹出菜单和退出条件的验证。两种模式均包括五套主题、设置兼容、导入图片、开场衔接、面板和窗口跟随。测试在独立目录里生成偏好和测试图片。--test、--smoke 和 --motion 正常退出码均为 0。
+
+单独验证文件更新回滚
+& .\Tests\Rollback.ps1
+
+该测试只使用临时文本和测试程序集。不会安装、卸载或注册插件。
+
+源码分享
+
+& .\Tools\Export-Source.ps1
+
+脚本只收录明确列出的源码、素材、配置和文档，输出 Build 下的源码 ZIP 与控制台 SHA-256。新增文件时请检查导出清单。将 ZIP 解压到新目录，重新编译并测试。发布前检查隐藏目录 .agents 和 .codex-plugin 是否保留。请勿上传运行目录、测试产物或个人图片。后续更新只分享源码。
+
+源码导航
+
+窗口与生命周期在 Source/Signal.cs，右侧避让在 Preview.cs，设置面板在 Panel.xaml 和 Panel.cs。Plugin.cs 与 Control.ps1 负责本机控制。Effects.cs 处理主题、分色与图片，Motion.cs 管理开场时间和镜头，OpeningEyes.cs 绘制眼部，OpeningDress.cs 对齐礼服与聊天背景。
+
+Installer 和 Extension 保存可选集成的实现，供审查和维护。便携版无需运行其中的脚本。安装版的跟随任务和插件操作见使用说明。
+
+作者为柿子汤。代码采用 MIT 许可证，作者有权许可的原创插画和图案采用 CC BY-NC 4.0。第三方标志除外。分享源码或编译产物时请保留 LICENSE 和 ASSETS.md，并遵守相应许可。
