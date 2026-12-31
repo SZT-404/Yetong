@@ -14,6 +14,36 @@ partial class Signal {
     Window panel;
     EventWaitHandle request;
     bool syncing;
+    int lastTab;
+    string beforeReset;
+    DispatcherTimer panelDelay;
+    bool pendingArt;
+    void SelectPage(int index){
+        lastTab=index;
+        Check("Tab"+index).IsChecked=true;
+        for(int j=0;j<4;j++)Find<StackPanel>("Page"+j).Visibility=j==index?Visibility.Visible:Visibility.Collapsed;
+    }
+    void ShowUndo(string snapshot){
+        beforeReset=snapshot;
+        Find<Button>("UndoReset").Visibility=snapshot==null?Visibility.Collapsed:Visibility.Visible;
+        Find<Button>("Reset").Visibility=snapshot==null?Visibility.Visible:Visibility.Collapsed;
+    }
+    void DropUndo(){
+        if(beforeReset!=null&&panel!=null)ShowUndo(null);
+    }
+    void DelaySave(bool rebuild){
+        DropUndo();
+        pendingArt|=rebuild;
+        panelDelay.Stop();panelDelay.Start();
+    }
+    void SavePanel(){
+        Find<TextBlock>("Info").Text=Save()?"":"保存失败，请检查目录写入权限。";
+    }
+    void FlushSliders(){
+        if(panelDelay==null||!panelDelay.IsEnabled||panel==null)return;
+        panelDelay.Stop();
+        if(pendingArt)ApplyPanel();else SavePanel();
+    }
     T Find<T>(string id) where T:FrameworkElement {return (T)panel.FindName(id);}
     ToggleButton Check(string id){return Find<ToggleButton>(id);}
     void RefreshPanel(){
@@ -44,8 +74,7 @@ partial class Signal {
         panel.Resources["Outline"]=Look.border;
         panel.Resources["Surface"]=Look.header;
     }
-    void PreviewPanel(){
-        StylePanel();
+    void PreviewPower(){
         var level=Find<Slider>("ReadLevel");
         // Restrict only the displayed range. Keep the saved cap when the
         // normal strength is temporarily lower or another control changes.
@@ -56,6 +85,11 @@ partial class Signal {
             level.Value=Math.Min(readLevel,ReadingLimit);
         }finally{syncing=wasSyncing;}
         Find<TextBlock>("Readout").Text=strength+"%";
+        Find<TextBlock>("ReadVal").Text=level.Value+"%";
+        Find<Image>("Portrait").Opacity=paused?.18:reading?ReadingPower*.025:Math.Min(.98,.48+strength*.012);
+    }
+    void PreviewPanel(){
+        StylePanel();PreviewPower();
         Find<TextBlock>("StrengthLabel").Text=reading?"常规浓度":"背景浓度";
         Find<Slider>("Amount").IsEnabled=!reading;
         var preview=Find<Image>("Portrait");
@@ -91,17 +125,16 @@ partial class Signal {
         if(!canPan)Find<TextBlock>("FocusPointVal").Text="—";
         Find<Button>("Original").Visibility=manual||hasPhoto?Visibility.Visible:Visibility.Collapsed;
         Find<DockPanel>("ReadRow").Visibility=reading?Visibility.Visible:Visibility.Collapsed;
-        Find<TextBlock>("ReadVal").Text=level.Value+"%";
         Check("Shift").IsEnabled=!reading;
         Check("Quiet").IsEnabled=!reading;
         Find<Slider>("Lines").IsEnabled=!reading;
         Find<Slider>("Split").IsEnabled=shift&&!reading;
         Find<Button>("Forget").Visibility=hasPhoto?Visibility.Visible:Visibility.Collapsed;
         Find<Button>("Original").Content=manual?"内置龙娘":"上次图片";
-        preview.Opacity=paused?.18:reading?ReadingPower*.025:Math.Min(.98,.48+strength*.012);
     }
     void ApplyPanel(){
         if(syncing||panel==null)return;
+        panelDelay.Stop();pendingArt=false;DropUndo();
         strength=(int)Math.Round(Find<Slider>("Amount").Value);
         paused=Check("Enabled").IsChecked!=true;
         quiet=Check("Quiet").IsChecked==true;avoidPreview=Check("AvoidPreview").IsChecked==true;
@@ -118,31 +151,27 @@ partial class Signal {
         split=(int)Find<Slider>("Split").Value;lines=(int)Find<Slider>("Lines").Value;
         fadeWidth=(int)Find<Slider>("Fade").Value;focus=(int)Find<Slider>("FocusPoint").Value;
         ClearBeat();PreviewPanel();LayoutScene();Update();
-        var status=Find<TextBlock>("Info");
-        status.Text=Save()?"":"保存失败，请检查目录写入权限。";
+        SavePanel();
     }
     void BuildPanel(){
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Panel.xaml"))
             panel=(Window)XamlReader.Load(stream);
         panel.MaxHeight=Math.Max(300,SystemParameters.WorkArea.Height-20);
         panel.Closed+=delegate{
-            panel=null;
+            panelDelay.Stop();panelDelay=null;pendingArt=false;beforeReset=null;panel=null;
             if(!disposed&&ipc!=null&&!docked&&!lifetime.Seen&&lifetime.Current==IntPtr.Zero)
                 Dispatcher.BeginInvoke(new Action(delegate{if(!disposed&&panel==null&&!lifetime.Seen)Close();}));
         };
-        Check("Tab0").IsChecked=true;
+        SelectPage(lastTab);
         for(int i=0;i<4;i++){int index=i;
-            Check("Tab"+i).Click+=delegate{
-                for(int j=0;j<4;j++)Find<StackPanel>("Page"+j).Visibility=j==index?Visibility.Visible:Visibility.Collapsed;
-            };
+            Check("Tab"+i).Click+=delegate{SelectPage(index);};
         }
         if(importError!=null)Find<TextBlock>("Info").Text=importError;
         RefreshPanel();
         foreach(var id in new[]{"Theme0","Theme1","Theme2","Theme3","Theme4","Blink","Tear","Opening","Motion","Reading","Enabled","Quiet","AvoidPreview","Eyes","Shift","Size0","Size1","Size2","Place0","Place1","Place2"})
             Check(id).Click+=delegate{ApplyPanel();};
-        var pending=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(105)};
-        pending.Tick+=delegate{pending.Stop();ApplyPanel();};
-        panel.Closed+=delegate{pending.Stop();};
+        panelDelay=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(140)};
+        panelDelay.Tick+=delegate{FlushSliders();};
         foreach(var k in new[]{"Split","Lines","Fade","FocusPoint"}){
             string key=k;Find<Slider>(key).ValueChanged+=delegate{
                 if(syncing||panel==null)return;
@@ -158,10 +187,10 @@ partial class Signal {
                     fadeWidth=(int)Find<Slider>(key).Value;
                     ApplyReadingMask();
                 }
-                pending.Stop();pending.Start();
+                DelaySave(key=="Split"||key=="FocusPoint");
             };
         }
-        panel.Closing+=delegate{if(pending.IsEnabled&&!disposed){pending.Stop();ApplyPanel();}};
+        panel.Closing+=delegate{if(!disposed)FlushSliders();};
         Find<Button>("Recenter").Click+=delegate{anchorX=anchorY=-1;RefreshPanel();ApplyPanel();};
         Find<Button>("Import").Click+=delegate{
             var picker=new Microsoft.Win32.OpenFileDialog{Filter="图片|*.png;*.jpg;*.jpeg;*.bmp",Title="选择本地图片"};
@@ -186,12 +215,25 @@ partial class Signal {
         Find<Button>("Uninstall").Click+=delegate{Launch("Manage.exe","--remove");};
         Find<Slider>("ReadLevel").ValueChanged+=delegate{
             if(syncing||panel==null)return;
-            readLevel=(int)Find<Slider>("ReadLevel").Value;ApplyPanel();
+            readLevel=(int)Find<Slider>("ReadLevel").Value;
+            PreviewPower();UpdatePower();DelaySave(false);
         };
-        Find<Slider>("Amount").ValueChanged+=delegate{ApplyPanel();};
+        Find<Slider>("Amount").ValueChanged+=delegate{
+            if(syncing||panel==null)return;
+            strength=(int)Math.Round(Find<Slider>("Amount").Value);
+            PreviewPower();UpdatePower();DelaySave(false);
+        };
         Find<Button>("Reset").Click+=delegate{
+            string old=Snapshot();
             DefaultExtra();strength=DefaultStrength;size=placement=1;paused=false;quiet=highlight=shift=true;
             RefreshPanel();ApplyPanel();
+            if(old!=Snapshot())ShowUndo(old);
+        };
+        Find<Button>("UndoReset").Click+=delegate{
+            if(beforeReset==null)return;
+            importError=null;LoadSnapshot(beforeReset);
+            RefreshPanel();ApplyPanel();
+            if(importError!=null)Find<TextBlock>("Info").Text=importError;
         };
         Find<Button>("CopyCode").Click+=delegate{Copy();};
         Find<Button>("Stop").Click+=delegate{panel.Close();if(!disposed)Close();};

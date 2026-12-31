@@ -323,6 +323,8 @@ partial class Signal : Window {
         timer.Start();Update();
     }
     void EndFollow(){
+        // The host can exit before the panel receives Closing.
+        if(panelDelay!=null&&panelDelay.IsEnabled){panelDelay.Stop();Save();}
         disposed=true;FinishOpening();cue.Stop();ToggleLights(false);UseFrames(false);timer.Stop();previewTimer.Stop();EndPlugin();
         Release(ref foregroundHook);Release(ref locationHook);Release(ref motionHook);
     }
@@ -340,16 +342,27 @@ partial class Signal : Window {
     }
     int ReadingLimit{get{return Math.Min(20,(int)Math.Floor(strength*.65));}}
     int ReadingPower{get{return Math.Min(readLevel,ReadingLimit);}}
+    string Snapshot(){
+        return String.Join(",",strength,placement,highlight,size,shift,quiet,paused,theme,split,lines,fadeWidth,focus,
+            manual?1:0,reading?1:0,anchorX,anchorY,0,dynamicLight?1:0,readLevel,blinkOn?1:0,tearOn?1:0,openingOn?1:0,avoidPreview?1:0);
+    }
     bool Save(){
-        try{File.WriteAllText(prefs+".new",String.Join(",",strength,placement,highlight,size,shift,quiet,paused,theme,split,lines,fadeWidth,focus,manual?1:0,reading?1:0,anchorX,anchorY,0,dynamicLight?1:0,readLevel,blinkOn?1:0,tearOn?1:0,openingOn?1:0,avoidPreview?1:0));Commit(prefs+".new",prefs);return true;}catch(IOException){}catch(UnauthorizedAccessException){}return false;
+        try{
+            File.WriteAllText(prefs+".new",Snapshot());
+            Commit(prefs+".new",prefs);return true;
+        }catch(IOException){}catch(UnauthorizedAccessException){}
+        return false;
+    }
+    void LoadSnapshot(string record){
+        var a=record.Split(',');int s,p;
+        if(a.Length>=4 && int.TryParse(a[0],out s)&&int.TryParse(a[1],out p)&&s>=6&&s<=52&&p>=0&&p<=2){
+            placement=p;strength=s;size=a[3]=="2"?2:a[3]=="0"?0:1;highlight=a[2]!="False";
+            shift=a.Length<5||a[4]!="False";quiet=a.Length<6||a[5]!="False";paused=a.Length>=7&&a[6]=="True";RestoreExtra(a);
+        }
     }
     void Restore(){
-        try{
-            var a=File.ReadAllText(prefs).Split(',');int s,p;
-            if(a.Length>=4 && int.TryParse(a[0],out s)&&int.TryParse(a[1],out p)&&s>=6&&s<=52&&p>=0&&p<=2){
-                placement=p;strength=s;size=a[3]=="2"?2:a[3]=="0"?0:1;highlight=a[2]!="False";shift=a.Length<5||a[4]!="False";quiet=a.Length<6||a[5]!="False";paused=a.Length>=7&&a[6]=="True";RestoreExtra(a);
-            }
-        }catch(IOException){}catch(UnauthorizedAccessException){}
+        try{LoadSnapshot(File.ReadAllText(prefs));}
+        catch(IOException){}catch(UnauthorizedAccessException){}
     }
     bool? quietMask,extendedMask;
     int appliedFade=-1;
@@ -493,13 +506,14 @@ partial class Signal : Window {
         Breathe(sleeveLight,5.60,6.63,7.95,.46);
         Breathe(stitchLight,6.38,7.48,8.52,.31);
     }
+    void UpdateGlintPower(){glints.Opacity=Math.Min(.7,strength/55.0)*(theme==4?.48:1);}
     void SyncLights(){
         if(stillFrame==null)irisLight.Visibility=highlight?Visibility.Visible:Visibility.Hidden;
         Ambient();
         bool go=!previewClear&&(!inOpening||lightsPrimed)&&dynamicLight&&!reading&&!manual&&!paused&&!disposed&&Opacity>0&&!tracking&&SystemParameters.ClientAreaAnimation;
         if(go){
             TintLights();
-            glints.Opacity=Math.Min(.7,strength/55.0)*(theme==4?.48:1);
+            UpdateGlintPower();
         }
         ToggleLights(go);
     }
@@ -582,7 +596,6 @@ partial class Signal : Window {
         if(extend)h=Math.Min(h,Math.Round(w*dpi*992/(PortraitSide*span))/dpi);
         picture.Width=extend?w-Math.Round((w-w/span)*dpi)/dpi:w/span;picture.Height=h;Canvas.SetLeft(picture,w-picture.Width);Canvas.SetTop(picture,0);
         var active=ActiveArt();
-        double power=reading?ReadingPower:strength;
         if(extend){
             // Share the same pixel boundary. Keep animated eyes and jewel in
             // the original coordinate space, above the continuous gown.
@@ -593,27 +606,33 @@ partial class Signal : Window {
             tipImage.Source=WingTip(Separation);
             tipImage.Width=w-picture.Width;
             tipImage.Height=h*tipImage.Source.Height/992;
-            tipImage.Opacity=power*.01;
             glintHost.Width=dress.Width;glintHost.Height=dress.Height;
             Canvas.SetLeft(glintHost,w-picture.Width);
-            dress.Opacity=power*.01;
             dress.Clip=new RectangleGeometry(new Rect(0,join,dress.Width,dress.Height-join));
             scene.Clip=new RectangleGeometry(new Rect(0,0,picture.Width,join));
         }else{
             tipImage.Source=null;dress.Source=dressBase=null;scene.Clip=null;
         }
         if(scene.Source!=active)scene.Source=active;
-        scene.Opacity=power*.01;
         for(int index=0;index<eyes.Length;index++){
             var eye=eyes[index];
 
             if(eye.Source!=active)eye.Source=active;
-            eye.Opacity=highlight&&!manual&&!reading?Math.Min(.42,power*.016):0;
         }
         ClipIrisLight(0);
         if(jewel.Source!=active)jewel.Source=active;
-        jewel.Opacity=manual||reading?0:power*.0035;
+        UpdatePower();
         SyncLights();
+    }
+    // Opacity edits must not reconstruct the portrait, geometry or the current blink.
+    void UpdatePower(){
+        double power=reading?ReadingPower:strength;
+        scene.Opacity=power*.01;
+        if(!manual)tipImage.Opacity=dress.Opacity=scene.Opacity;
+        foreach(var eye in eyes)
+            eye.Opacity=highlight&&!manual&&!reading?Math.Min(.42,power*.016):0;
+        jewel.Opacity=manual||reading?0:power*.0035;
+        if(playing)UpdateGlintPower();
     }
     public Signal(bool test){
         dispatch=OnNativeEvent;Restore();

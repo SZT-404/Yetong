@@ -99,7 +99,7 @@
     <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#BFC0DF" Margin="0,4,0,14" Text="按住「夜瞳调节」可拖动。"/>
     <WrapPanel><Button x:Name="Recenter" Content="按钮归位"/><Button x:Name="Forget" Content="移除图片副本" Margin="8,0,0,0"/></WrapPanel>
     <Separator Margin="0,17" Background="#373955"/>
-    <TextBlock FontWeight="SemiBold" Text="夜瞳  3.3.43   ·   柿子汤   ·   非官方作品"/>
+    <TextBlock FontWeight="SemiBold" x:Name="Credits" Text="夜瞳  3.3.44   ·   这b名9块   ·   非官方作品" TextWrapping="Wrap"/>
     <WrapPanel Margin="0,12,0,0"><Button x:Name="Guide" Content="使用说明"/><Button x:Name="Uninstall" Content="卸载夜瞳" Margin="8,0,0,0"/><Button x:Name="Stop" Content="退出夜瞳" Foreground="#FFD2DB" Margin="8,0,0,0"/></WrapPanel>
    </StackPanel></Border>
   </StackPanel>
@@ -109,7 +109,10 @@
   <TextBlock x:Name="Info" Foreground="#AAAACA" FontSize="12" Margin="1,4,0,6" TextWrapping="Wrap" Text=""/>
   <DockPanel LastChildFill="False">
    <Button x:Name="Done" DockPanel.Dock="Right" Content="完成" Background="{DynamicResource Accent}" Foreground="#17142F" IsCancel="True" MinWidth="64"/>
-   <Button x:Name="Reset" DockPanel.Dock="Right" Content="恢复默认" Margin="0,0,8,0"/>
+   <Grid DockPanel.Dock="Right" Margin="0,0,8,0">
+    <Button x:Name="Reset" Content="恢复默认" ToolTip="保留自选图片副本，可在下次修改前撤销"/>
+    <Button x:Name="UndoReset" Content="撤销重置" Visibility="Collapsed" Foreground="{DynamicResource Accent}" ToolTip="恢复重置前的设置"/>
+   </Grid>
    <Button x:Name="CopyCode" DockPanel.Dock="Right" Content="复制主题码" Margin="0,0,8,0"/>
   </DockPanel>
  </StackPanel>

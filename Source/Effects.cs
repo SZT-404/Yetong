@@ -8,8 +8,8 @@ using System.Windows.Threading;
 using System.Reflection;
 
 [assembly:AssemblyTitle("夜瞳")]
-[assembly:AssemblyVersion("3.3.43.0")]
-[assembly:AssemblyFileVersion("3.3.43.0")]
+[assembly:AssemblyVersion("3.3.44.0")]
+[assembly:AssemblyFileVersion("3.3.44.0")]
 
 partial class Signal {
     // One immutable palette feeds both clocks, the vector eyes and the panel.

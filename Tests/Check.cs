@@ -85,6 +85,22 @@ static void CheckPanelTools(){
     }
     Check(File.Exists("使用说明.txt")&&((Button)card.FindName("Uninstall")).Visibility==Visibility.Collapsed,"portable guide and options");
     Check(((DockPanel)card.FindName("FocusRow")).Visibility==Visibility.Collapsed,"built-in hides custom framing");
+    Check(((TextBlock)card.FindName("Credits")).Text.Contains("这b名9块"),"Bilibili credit in Options");
+    var originalSettings=File.ReadAllText("preferences.txt");
+    for(int step=6;step<=52;step++){
+        slide("Amount").Value=step;
+        if(File.ReadAllText("preferences.txt")!=originalSettings)throw new Exception("write during drag");
+    }
+    Check(Math.Abs(((Image)get("scene")).Opacity-.52)<.0001,"live power without writing intermediate slider values");
+    var wait=new System.Windows.Threading.DispatcherFrame();
+    var pulse=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(320)};
+    pulse.Tick+=delegate{pulse.Stop();wait.Continue=false;};
+    pulse.Start();System.Windows.Threading.Dispatcher.PushFrame(wait);
+    Check(File.ReadAllText("preferences.txt").StartsWith("52,")&&!((System.Windows.Threading.DispatcherTimer)get("panelDelay")).IsEnabled,"idle flush saves last position once");
+    click("Reset");Check(((Button)card.FindName("UndoReset")).Visibility==Visibility.Visible,"reset offers undo");
+    slide("Amount").Value=35;
+    Check(((Button)card.FindName("UndoReset")).Visibility==Visibility.Collapsed,"new edit supersedes undo");
+    click("Reset");
     var stage=(Grid)p.Content;
     Func<byte[]> capture=()=>{
         stage.Measure(new Size(1000,810));stage.Arrange(new Rect(0,0,1000,810));stage.UpdateLayout();
@@ -151,6 +167,18 @@ static void CheckPanelTools(){
     changes("custom framing",()=>{slide("FocusPoint").Value=100;call("ApplyPanel");});
     slide("FocusPoint").Value=33;call("ToggleReading");call("ToggleReading");
     Check(slide("FocusPoint").Value==33,"shortcut keeps pending focus");
+    click("Theme1");click("Reading");
+    t.GetField("anchorX",flags).SetValue(p,7712);
+    t.GetField("anchorY",flags).SetValue(p,1234);
+    level.Value=7;
+    string previous=(string)t.GetMethod("Snapshot",flags).Invoke(p,null);
+    click("Reset");
+    Check(!(bool)get("manual")&&!(bool)get("reading")&&File.Exists("wallpaper.png"),"reset keeps wallpaper file");
+    click("UndoReset");
+    Check((bool)get("manual")&&(bool)get("reading")&&level.Value==7&&slide("FocusPoint").Value==33&&
+        File.ReadAllText("preferences.txt")==previous,"undo restores custom art, theme, position, and unsaved reading level");
+    Check(((Button)card.FindName("Reset")).Visibility==Visibility.Visible,"undo is single use");
+    click("Reading");
     click("Original");Check(!(bool)get("manual"),"switch to built-in");
     click("Original");Check((bool)get("manual"),"reuse last picture");
     var exact=new System.Windows.Media.Imaging.CroppedBitmap((System.Windows.Media.Imaging.BitmapSource)get("imported"),new Int32Rect(0,0,825,992));
@@ -161,8 +189,17 @@ static void CheckPanelTools(){
     click("Recenter");Check((int)get("anchorX")==-1&&(int)get("anchorY")==-1,"recenter button");
     slide("Lines").Value=62;click("Done");Check(get("panel")==null,"done closes");
     var reload=new Signal(true);Check((int)t.GetField("lines",flags).GetValue(reload)==62,"done saves pending slider");reload.Close();
-    call("BuildPanel");card=(Window)get("panel");click("Reset");click("Stop");
+    call("BuildPanel");card=(Window)get("panel");
+    Check(((RadioButton)card.FindName("Tab3")).IsChecked==true&&((StackPanel)card.FindName("Page3")).Visibility==Visibility.Visible,"last page remembered across card reopen");
+    click("Reset");click("Stop");
     Check((bool)get("disposed")&&get("panel")==null,"exit closes isolated process window");
+    var quit=new Signal(true);t.GetMethod("BuildPanel",flags).Invoke(quit,null);
+    var closing=(Window)t.GetField("panel",flags).GetValue(quit);
+    ((Slider)closing.FindName("Lines")).Value=69;
+    ((Slider)closing.FindName("Amount")).Value=33;
+    quit.Close();
+    var saved=File.ReadAllText("preferences.txt").Split(',');
+    Check(saved[0]=="33"&&saved[9]=="69","host shutdown flushes unsaved slider values");
 }
 
 [STAThread]static int Main(){
@@ -983,6 +1020,12 @@ var png=new System.Windows.Media.Imaging.PngBitmapEncoder();
 var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(324,102,288,288,System.Windows.Media.PixelFormats.Pbgra32);
 bmp.Render(button);png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
 using(var f=File.Create("button.png"))png.Save(f);
+t.GetField("dragging",flags).SetValue(v,true);
+t.GetField("nextLayout",flags).SetValue(v,long.MaxValue);
+button.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice,0){RoutedEvent=System.Windows.Input.Mouse.LostMouseCaptureEvent});
+Check(!(bool)t.GetField("dragging",flags).GetValue(v)&&(long)t.GetField("nextLayout",flags).GetValue(v)==0,"drag release resumes right-pane checks");
+button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+Check(t.GetField("panel",flags).GetValue(v)==null,"drag release never opens panel");
 button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 var card=(Window)t.GetField("panel",flags).GetValue(v);
 Check(card!=null && (bool)t.GetField("docked",flags).GetValue(v),"opens chat card");

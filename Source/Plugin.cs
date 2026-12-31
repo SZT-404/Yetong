@@ -110,7 +110,7 @@ partial class Signal {
             try{
                 if(nativeOff&&command!=0&&command!=4)status=5;
                 else if(command==1||command==2){
-                    var old=State();
+                    var old=Snapshot();
                     var values=command==2?new[]{DefaultStrength,1,1,1,1,1,1,0,0,0,1,1,1,1}:State();
                     if(command==1)for(int j=0;j<(buffer.ReadInt32(44)==32?14:buffer.ReadInt32(44)==31?11:10);j++){
                         int v=buffer.ReadInt32(j>=11?128+4*(j-11):j==10?52:4+4*j);
@@ -119,7 +119,8 @@ partial class Signal {
                         values[j]=v;
                     }
                     UseState(values);if(command==2)DefaultExtra();
-                    if(!Save()){UseState(old);status=2;}
+                    if(!Save()){LoadSnapshot(old);status=2;}else DropUndo();
+                    ClearBeat();
                     if(panel!=null)RefreshPanel();
                     LayoutScene();Update();
                 }else if(command==3)OpenDock();
@@ -146,13 +147,13 @@ partial class Signal {
     IntPtr launcherHost;
     int lx=int.MinValue,ly,lw,lh;
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetCursorPos(out PointI pt);
-    bool dragging;
+    bool dragging,suppressDragClick;
     PointI dragStart;
     int startX,startY;
     static int Relative(int pos,int range){return Clamp((int)Math.Round(pos*10000.0/Math.Max(1,range)),0,10000);}
     void TrackDrag(){
         launcherButton.PreviewMouseLeftButtonDown+=delegate{
-            dragging=false;GetCursorPos(out dragStart);startX=lx;startY=ly;
+            dragging=suppressDragClick=false;GetCursorPos(out dragStart);startX=lx;startY=ly;
         };
         launcherButton.PreviewMouseMove+=delegate(object sender,System.Windows.Input.MouseEventArgs e){
             if(!launcherButton.IsMouseCaptured||e.LeftButton!=System.Windows.Input.MouseButtonState.Pressed)return;
@@ -160,12 +161,19 @@ partial class Signal {
             if(!GetCursorPos(out pt)||!GetClientRect(launcherHost,out client)||!ClientToScreen(launcherHost,ref origin))return;
             int mx=pt.x-dragStart.x,my=pt.y-dragStart.y;
             if(!dragging&&Math.Abs(mx)+Math.Abs(my)<7)return;
+            if(!dragging)layoutEpoch++;
             dragging=true;
             anchorX=Relative(startX+mx-origin.x,client.r-lw);
             anchorY=Relative(startY+my-origin.y,client.b-lh);
             PlaceLauncher(launcherHost);
         };
-        launcherButton.LostMouseCapture+=delegate{if(dragging)Save();};
+        launcherButton.LostMouseCapture+=delegate{
+            if(!dragging)return;
+            // Capture can end before WPF raises Click. Resume preview checks
+            // immediately while ignoring only the click from this gesture.
+            dragging=false;suppressDragClick=true;nextLayout=0;
+            DropUndo();Save();
+        };
     }
     static readonly Geometry eyeMark=PathOf("M1,10 Q9,-1 19,10 Q10,20 1,10 Z M10,6 Q7,10 10,14 Q13,10 10,6 Z");
     static readonly Geometry closedMark=PathOf("M1,8 Q10,18 19,8 M4,11 L2,14 M10,13 V16 M16,11 L18,14");
@@ -224,6 +232,7 @@ partial class Signal {
             ToggleReading();
         };
         launcherButton.Click+=delegate{
+            if(suppressDragClick){suppressDragClick=false;return;}
             if(dragging||disposed||launcherHost==IntPtr.Zero)return;
             if(docked&&panel!=null&&dockHost==launcherHost)panel.Close();
             else OpenDock(launcherHost);
@@ -233,6 +242,7 @@ partial class Signal {
     void ToggleReading(){
         reading=!reading;
         if(!Save()){reading=!reading;return;}
+        DropUndo();ClearBeat();
         if(panel!=null)RefreshPanel();
         LayoutScene();Update();
     }
