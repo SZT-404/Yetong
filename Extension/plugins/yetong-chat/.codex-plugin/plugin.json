@@ -1,6 +1,6 @@
 {
   "name": "yetong",
-  "version": "3.3.40",
+  "version": "3.3.41",
   "description": "在对话里调节夜瞳龙娘背景，或在聊天窗口内侧展开调节卡片。",
   "skills": "./skills/",
   "interface": {

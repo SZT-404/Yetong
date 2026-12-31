@@ -348,6 +348,42 @@ Check(blackLeft>1000&&blackRight>1000,"both eyelash silhouettes contain opaque n
 // The portrait must stay fully hidden through the first blink.
 var sf=BindingFlags.NonPublic|BindingFlags.Static;
 Func<string,double,double> sample=(name,ms)=>Convert.ToDouble(t.GetMethod(name,sf).Invoke(null,new object[]{ms}));
+// Simulate delayed compositor callbacks during a cold start. Check the
+// values sent to the renderer, not just ideal moments on a stopwatch.
+foreach(int hz in new[]{24,60,144}){
+    var steady=new Signal.SplashClock{ready=true};
+    for(int frame=0;frame<=hz*9;frame++){
+        double time=frame*1000.0/hz;
+        if(Math.Abs(steady.FrameTime(time)-time)>.001)throw new Exception("opening slowed at "+hz+" Hz");
+    }
+    Check(true,"normal opening timing at "+hz+" Hz");
+}
+foreach(int delay in new[]{180,510,1200}){
+    var delayed=new Signal.SplashClock();
+    double frameTime=0;
+    int closedFrames=0,closingFrames=0,liftingFrames=0;
+    bool stalled=false;
+    int burstCount=0,prevBand=0;
+    for(int tick=0;tick<900&&frameTime<Signal.IntroLength;tick++){
+        if(tick==171)delayed.ready=true;
+        if(frameTime>=(delay==180?2930:2780))stalled=true;
+        double next=delayed.FrameTime(tick*1000.0/60+(stalled?delay:0));
+        if(next<frameTime)throw new Exception("opening clock reversed");
+        frameTime=next;
+        int band=Signal.Pulse(next,true);
+        if(prevBand==0&&band!=0)burstCount++;
+        prevBand=band;
+        if(next<Signal.BlinkStart||next>Signal.PullStart)continue;
+        double lid=sample("LidPosition",next);
+        if(lid>=.9999)closedFrames++;
+        else if(lid>0){if(closedFrames==0)closingFrames++;else liftingFrames++;}
+    }
+    Check(closingFrames>=3&&closedFrames>=3&&liftingFrames>=3&&burstCount==2
+        &&frameTime>=Signal.IntroLength,"automatic blink survives "+delay+" ms stall");
+}
+var lateFirstFrame=new Signal.SplashClock{ready=true};
+Check(lateFirstFrame.FrameTime(4120)<=Signal.BlackEnd+50,"late first callback still starts with eyes");
+
 int bursts=0,blinks=0,lastSignal=0;
 bool wasClosed=true;
 Check(sample("EyePower",2220)==0&&sample("LidPosition",2220)==1&&sample("LidPosition",2350)>.1&&sample("LidPosition",2475)==0,"black lead then open eyes");

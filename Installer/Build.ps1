@@ -17,6 +17,6 @@ $resources=foreach($item in $files){
     $inputFile=if($item -eq 'Manage.exe'){"$out\Manage.exe"}else{$item}
     "/resource:$inputFile,app/$item"
 }
-& "$fx\csc.exe" @refs @resources '/resource:Art\Shift.png,cover' "/out:$out\Yetong-3.3.40-Setup.exe" "$out\Setup.g.cs"
+& "$fx\csc.exe" @refs @resources '/resource:Art\Shift.png,cover' "/out:$out\Yetong-3.3.41-Setup.exe" "$out\Setup.g.cs"
 if($LASTEXITCODE){throw 'Setup build failed'}
 } finally {Pop-Location}

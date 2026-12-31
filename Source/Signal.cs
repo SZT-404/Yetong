@@ -627,7 +627,7 @@ partial class Signal : Window {
             prevX=x;prevY=y;prevW=w;prevH=h;
         }
         if(ipc!=null&&probe==IntPtr.Zero)UpdatePreview(current,r,point,d);
-        if(inOpening&&!film.IsRunning)DrawShot();
+        if(inOpening&&!film.IsRunning)PresentShot(0);
         if(probe==IntPtr.Zero){StackAbove(current);if(Opacity==0)Opacity=1;}
         }finally{
             if(Opacity==0||current!=GetForegroundWindow())previewTimer.Stop();

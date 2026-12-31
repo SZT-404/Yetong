@@ -31,6 +31,19 @@ partial class Signal {
             if(!ready&&elapsed>HoldAt)extra=Math.Min(elapsed-HoldAt,MaxWait);
             return elapsed-extra;
         }
+        // Track the frame actually requested by WPF, separately from the
+        // loading gate. A busy startup must not seek past the eyelids.
+        double presented,deferred;
+        internal double FrameTime(double elapsed){
+            double ms=Time(elapsed)-deferred;
+            if(presented<PullStart&&ms>BlackEnd){
+                // Normal frame rates use real time. Carry large gaps forward
+                // so the pupil, two pulses and camera share the same clock.
+                double limit=Math.Max(BlackEnd,presented)+50;
+                if(ms>limit){deferred+=ms-limit;ms=limit;}
+            }
+            return presented=ms;
+        }
         internal void Begin(IntPtr host,bool replay){
             ready=true;
             if(replay)return;
@@ -425,7 +438,10 @@ partial class Signal {
     ImageSource cinemaArt,portraitArt;
     internal const int PullStart=Wake+1110, PullEnd=PullStart+2550, FadeChat=Settle;
     static double ChatCover(double ms){return 1-Ease((ms-FadeChat)/(IntroLength-FadeChat));}
-    static double LidPosition(double ms){return ms<Wake+100 ? 1-Ease((ms-BlackEnd)/244) : Shut(ms-Wake-460,118,82,193);}
+    internal const int BlinkStart=Wake+420, BlinkClose=142, BlinkHold=122, BlinkLift=191;
+    static double LidPosition(double ms){
+        return ms<BlinkStart ? 1-Ease((ms-BlackEnd)/244) : Shut(ms-BlinkStart,BlinkClose,BlinkHold,BlinkLift);
+    }
     // Keep the reveal tied to camera progress as the pullback slows.
     static double RevealTime(double ms){return (ms-PullStart)*1950/(PullEnd-PullStart);}
     static double EyePower(double ms){return Ease((ms-BlackEnd)/190)*(1-Ease((RevealTime(ms)-300)/900));}
@@ -852,11 +868,12 @@ partial class Signal {
         if(GetForegroundWindow()!=openingHost||!CanMove()||tracking){
             InterruptOpening("focus or move");Update();return;
         }
-        if(splash.Time(film.Elapsed.TotalMilliseconds)>=IntroLength){
+        double ms=splash.FrameTime(film.Elapsed.TotalMilliseconds);
+        if(ms>=IntroLength){
             if(automaticShot)OpeningStatus("completed");
             FinishOpening();Update();return;
         }
-        DrawShot();
+        PresentShot(ms);
     }
     // Transparency is required only for the background and the final fade.
     // During camera travel render to a non-activating, opaque owned surface.
@@ -892,12 +909,8 @@ partial class Signal {
         var old=projector;projector=null;screenImage=null;projectorHandle=IntPtr.Zero;
         if(old!=null)old.Close();
     }
-    void DrawShot(){
-        if(filmWidth<1||filmHeight<1)return;
-        double ms=splash.Time(film.Elapsed.TotalMilliseconds);
-        PresentShot(ms);
-    }
     void PresentShot(double ms){
+        if(filmWidth<1||filmHeight<1)return;
         // Start the live highlights behind the opaque shot, between cuts.
         // Blink and tear timers stay paused until the chat is visible.
         if(!lightsPrimed&&ms>=Hit+380){lightsPrimed=true;SyncLights();}
