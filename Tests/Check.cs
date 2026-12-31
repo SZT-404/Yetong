@@ -105,8 +105,24 @@ static void CheckPanelTools(){
     }
     foreach(string id in new[]{"Split","Lines","Fade","Amount"})
         changes(id,()=>{slide(id).Value=id=="Amount"?40:id=="Lines"?100:0;call("ApplyPanel");});
+    var accents=new System.Collections.Generic.HashSet<System.Windows.Media.Color>();
+    var done=(Button)card.FindName("Done");
+    var highlightLayer=(Canvas)get("irisLight");
+    click("Eyes");call("ClearBeat");
+    Check(highlightLayer.Visibility==Visibility.Hidden,"no iris shimmer with eyes disabled");
+    click("Eyes");Check(highlightLayer.Visibility==Visibility.Visible,"iris shimmer restored");
+    var mask=(System.Windows.Media.LinearGradientBrush)((Canvas)get("plane")).OpacityMask;
+    Check(mask.GradientStops.Count>40,"smooth top and bottom falloff");
+    double offset=-1;int previousAlpha=0;
+    foreach(var point in mask.GradientStops){
+        if(point.Offset<offset||Math.Abs(point.Color.A-previousAlpha)>42)throw new Exception("abrupt vertical fade");
+        offset=point.Offset;previousAlpha=point.Color.A;
+    }
+    Check(offset==1&&previousAlpha==0,"transparent lower edge");
     for(int i=0;i<5;i++){
         click("Theme"+i);
+        var color=(System.Windows.Media.SolidColorBrush)done.Background;
+        Check(color!=null&&color==card.Resources["Accent"]&&accents.Add(color.Color),"distinct panel accent "+i);
         var code=(string)t.GetMethod("ThemeCode",flags).Invoke(p,null);
         Check(code.StartsWith("codex-theme-v1:")&&code==File.ReadAllText("Themes/"+i+".txt").Trim(),"theme code "+i);
     }
@@ -956,6 +972,12 @@ pill.Opacity=0;
 Action<IntPtr> place=h=>t.GetMethod("PlaceLauncher",flags).Invoke(v,new object[]{h});
 place(host);
 Check(pill.IsVisible&&!pill.ShowInTaskbar,"launcher visible without taskbar button");
+var mark=(System.Windows.Shapes.Path)((StackPanel)button.Content).Children[0];
+var normalMark=mark.Data;
+t.GetField("reading",flags).SetValue(v,true);place(host);var readingMark=mark.Data;
+Check(normalMark!=null&&readingMark!=normalMark&&mark.Stroke==button.Resources["Accent"],"launcher shows themed reading icon");
+t.GetField("reading",flags).SetValue(v,false);place(host);
+Check(mark.Data==normalMark,"launcher eye restored");
 button.Measure(new Size(108,34));button.Arrange(new Rect(0,0,108,34));button.UpdateLayout();
 var png=new System.Windows.Media.Imaging.PngBitmapEncoder();
 var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(324,102,288,288,System.Windows.Media.PixelFormats.Pbgra32);
@@ -966,11 +988,13 @@ var card=(Window)t.GetField("panel",flags).GetValue(v);
 Check(card!=null && (bool)t.GetField("docked",flags).GetValue(v),"opens chat card");
 card.Opacity=0;Check(((Button)card.FindName("Stop")).Visibility==Visibility.Visible,"chat card offers exit");
 t.GetMethod("PlaceDock",flags).Invoke(v,new object[]{host});place(host);
+Check(mark.Data!=normalMark&&mark.Data!=readingMark&&button.Resources["Accent"]==card.Resources["Accent"],"launcher collapse mark and panel color agree");
 Check(card.IsVisible&&System.Windows.Automation.AutomationProperties.GetName(button)=="收起调节卡","open caption");
 button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 Check(t.GetField("panel",flags).GetValue(v)==null,"second click closes");
 t.GetField("paused",flags).SetValue(v,true);place(host);
 Check(pill.IsVisible&&System.Windows.Automation.AutomationProperties.GetName(button)=="夜瞳调节","button survives pause");
+Check(mark.Data!=normalMark&&mark.Data!=readingMark,"launcher shows closed eye while paused");
 button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 Check(t.GetField("panel",flags).GetValue(v)!=null&&(bool)t.GetField("paused",flags).GetValue(v),"launcher opens settings while background paused");
 var toggle=t.GetMethod("ApplySwitch",flags);

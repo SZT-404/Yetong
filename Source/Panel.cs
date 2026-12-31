@@ -37,7 +37,15 @@ partial class Signal {
         PreviewPanel();
         syncing=false;
     }
+    void StylePanel(){
+        if(panel.Resources["Accent"]==Look.control)return;
+        panel.Resources["Accent"]=Look.control;
+        panel.Resources["Selected"]=Look.selection;
+        panel.Resources["Outline"]=Look.border;
+        panel.Resources["Surface"]=Look.header;
+    }
     void PreviewPanel(){
+        StylePanel();
         var level=Find<Slider>("ReadLevel");
         // Restrict only the displayed range. Keep the saved cap when the
         // normal strength is temporarily lower or another control changes.
@@ -56,7 +64,8 @@ partial class Signal {
         preview.OpacityMask=scanMask;
         var badge=Find<TextBlock>("Badge");
         badge.Text="YETONG   /   "+themes[theme];
-        badge.Foreground=Find<TextBlock>("Readout").Foreground=Find<TextBlock>("Current").Foreground=Look.silver;
+        Find<TextBlock>("Readout").Foreground=Look.control;
+        Find<TextBlock>("Current").Foreground=Look.silver;
         bool hasPhoto=File.Exists(customFile);
         bool canPan=manual&&HasCrop;
         Find<TextBlock>("EffectHint").Text=reading?"阅读中，部分效果暂停":manual?
@@ -89,7 +98,7 @@ partial class Signal {
         Find<Slider>("Split").IsEnabled=shift&&!reading;
         Find<Button>("Forget").Visibility=hasPhoto?Visibility.Visible:Visibility.Collapsed;
         Find<Button>("Original").Content=manual?"内置龙娘":"上次图片";
-        preview.Opacity=paused?.17:reading?ReadingPower*.021:.32+strength*.012;
+        preview.Opacity=paused?.18:reading?ReadingPower*.025:Math.Min(.98,.48+strength*.012);
     }
     void ApplyPanel(){
         if(syncing||panel==null)return;

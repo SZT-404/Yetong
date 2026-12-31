@@ -378,13 +378,28 @@ partial class Signal : Window {
         }
         if(soft)edge.GradientStops.Add(Alpha(start+(extended?.27:.55),1));
         if(soft){
-            fade.GradientStops.Add(Alpha(.09,.72));
-            fade.GradientStops.Add(Alpha(.23,.72));
-            fade.GradientStops.Add(Alpha(extended?.25:.37,1));
+            // Ease from the header into the hair without a hard horizontal step.
+            if(extended){
+                for(int k=1;k<=24;k++){
+                    double u=k/24.0;
+                    fade.GradientStops.Add(Alpha(.30*u,.70*Ease(u*3)+.30*Ease((u-.30)/.70)));
+                }
+            }else{
+                fade.GradientStops.Add(Alpha(.09,.72));
+                fade.GradientStops.Add(Alpha(.23,.72));
+                fade.GradientStops.Add(Alpha(.37,1));
+            }
             fade.GradientStops.Add(Alpha(.60,1));
             fade.GradientStops.Add(Alpha(extended?.80:.76,extended?.84:.50));
-            fade.GradientStops.Add(Alpha(extended?.92:.88,extended?.69:.11));
-            fade.GradientStops.Add(Alpha(extended?1:.97,0));
+            if(extended){
+                for(int k=1;k<=16;k++){
+                    double u=k/16.0;
+                    fade.GradientStops.Add(Alpha(.80+.20*u,(.84-.13*u)*(1-Ease((u-.54)/.46))));
+                }
+            }else{
+                fade.GradientStops.Add(Alpha(.88,.11));
+                fade.GradientStops.Add(Alpha(.97,0));
+            }
         }else{
             fade.GradientStops.Add(Alpha(.09,1));
             fade.GradientStops.Add(Alpha(extended?.915:.65,1));
@@ -479,6 +494,7 @@ partial class Signal : Window {
         Breathe(stitchLight,6.38,7.48,8.52,.31);
     }
     void SyncLights(){
+        if(stillFrame==null)irisLight.Visibility=highlight?Visibility.Visible:Visibility.Hidden;
         Ambient();
         bool go=!previewClear&&(!inOpening||lightsPrimed)&&dynamicLight&&!reading&&!manual&&!paused&&!disposed&&Opacity>0&&!tracking&&SystemParameters.ClientAreaAnimation;
         if(go){
@@ -505,7 +521,7 @@ partial class Signal : Window {
             eyes[i]=new Image{Source=scene.Source,Stretch=Stretch.Fill,OpacityMask=focusBrush};
             picture.Children.Add(eyes[i]);
         }
-        var pin=new Point(.79,.765);
+        var pin=new Point(1254.0/1586,739.0/992);
         var accent=new RadialGradientBrush{Center=pin,GradientOrigin=pin,RadiusX=.04,RadiusY=.078};
         accent.GradientStops.Add(new GradientStop(Colors.White,.30));
         accent.GradientStops.Add(new GradientStop(Colors.Transparent,1));

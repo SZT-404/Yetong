@@ -167,6 +167,22 @@ partial class Signal {
         };
         launcherButton.LostMouseCapture+=delegate{if(dragging)Save();};
     }
+    static readonly Geometry eyeMark=PathOf("M1,10 Q9,-1 19,10 Q10,20 1,10 Z M10,6 Q7,10 10,14 Q13,10 10,6 Z");
+    static readonly Geometry closedMark=PathOf("M1,8 Q10,18 19,8 M4,11 L2,14 M10,13 V16 M16,11 L18,14");
+    static readonly Geometry bookMark=PathOf("M10,5 Q6,2 1,4 V16 Q6,14 10,17 Q14,14 19,16 V4 Q14,2 10,5 V17");
+    static readonly Geometry closeMark=PathOf("M4,4 L16,16 M4,16 L16,4");
+    int badgeState=-1;
+    void StyleLauncher(bool open){
+        int state=theme*4+(open?3:paused?2:reading?1:0);
+        if(state==badgeState)return;
+        badgeState=state;
+        launcherButton.Resources["Accent"]=Look.control;
+        launcherButton.Resources["Outline"]=Look.border;
+        launcherButton.Resources["Surface"]=Look.header;
+        launcherButton.Resources["Selected"]=Look.selection;
+        var mark=(System.Windows.Shapes.Path)((StackPanel)launcherButton.Content).Children[0];
+        mark.Data=open?closeMark:paused?closedMark:reading?bookMark:eyeMark;
+    }
     void BuildLauncher(){
         launcher=new Window{
             Title="夜瞳调节",ShowInTaskbar=false,ShowActivated=false,
@@ -182,26 +198,22 @@ partial class Signal {
  AutomationProperties.AutomationId='YetongToggle'>
  <Button.Template>
   <ControlTemplate TargetType='Button'>
-   <Border Name='body' BorderBrush='#9389C9' BorderThickness='1' Background='#FA282441' CornerRadius='16'>
+   <Border Name='body' BorderBrush='{DynamicResource Outline}' BorderThickness='1' Background='{DynamicResource Surface}' CornerRadius='16'>
     <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
    </Border>
    <ControlTemplate.Triggers>
-    <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='body' Property='Background' Value='#493E72'/><Setter TargetName='body' Property='BorderBrush' Value='#D3C1FF'/></Trigger>
-    <Trigger Property='IsPressed' Value='True'><Setter TargetName='body' Property='Background' Value='#5F5094'/></Trigger>
+    <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='body' Property='Background' Value='{DynamicResource Selected}'/><Setter TargetName='body' Property='BorderBrush' Value='{DynamicResource Accent}'/></Trigger>
+    <Trigger Property='IsPressed' Value='True'><Setter TargetName='body' Property='Background' Value='{DynamicResource Outline}'/></Trigger>
    </ControlTemplate.Triggers>
   </ControlTemplate>
  </Button.Template>
  <StackPanel Orientation='Horizontal' VerticalAlignment='Center'>
-  <Canvas Width='18' Height='18' Margin='0,0,7,0' VerticalAlignment='Center'>
-   <Path Data='M2 5 H16 M2 13 H16' Stroke='#CEBEFF' StrokeThickness='1.6' StrokeStartLineCap='Round' StrokeEndLineCap='Round'/>
-   <Ellipse Width='5' Height='5' Fill='#D7C4FF' Canvas.Left='3' Canvas.Top='2.5'/>
-   <Ellipse Width='5' Height='5' Fill='#D7C4FF' Canvas.Left='10' Canvas.Top='10.5'/>
-  </Canvas>
+  <Path Width='20' Height='20' Margin='0,0,6,0' VerticalAlignment='Center' Stroke='{DynamicResource Accent}' StrokeLineJoin='Round' StrokeStartLineCap='Round' StrokeEndLineCap='Round' StrokeThickness='1.6'/>
   <TextBlock Text='夜瞳调节' VerticalAlignment='Center'/>
  </StackPanel>
 </Button>");
         launcherLabel=(TextBlock)((StackPanel)launcherButton.Content).Children[1];
-        launcher.Content=launcherButton;TrackDrag();
+        launcher.Content=launcherButton;StyleLauncher(false);TrackDrag();
         launcher.SourceInitialized+=delegate{
             var h=new WindowInteropHelper(launcher).Handle;
             SetWindowLong(h,-20,GetWindowLong(h,-20)|0x80|0x08000000);
@@ -239,6 +251,7 @@ partial class Signal {
             if(launcher==null)BuildLauncher();
             launcherHost=host;
             bool open=docked&&panel!=null&&panel.IsVisible&&dockHost==host;
+            StyleLauncher(open);
             string caption=open?"收起调节卡":reading?"阅读模式":"夜瞳调节";
             if(launcherLabel.Text!=caption||launcherButton.ToolTip==null){
                 launcherLabel.Text=caption;
@@ -288,8 +301,6 @@ partial class Signal {
                 Background=new SolidColorBrush(Color.FromRgb(16,17,38))};
             PreviewPanel();
 
-            Find<Image>("Portrait").Width=441;
-            Canvas.SetTop(Find<Image>("Portrait"),-48);
             panel.Closed+=delegate{docked=false;dockHost=IntPtr.Zero;};
         }
         Update();

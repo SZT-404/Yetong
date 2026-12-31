@@ -385,7 +385,7 @@ partial class Signal {
     }
     void ClearBeat(){
         if(stillFrame!=null){SetFrame(ActiveArt());dress.Source=dressBase;stillFrame=null;}
-        irisLight.Visibility=Visibility.Visible;
+        irisLight.Visibility=highlight?Visibility.Visible:Visibility.Hidden;
     }
     int Gap(){return chance.Next(6000,7001);}
     void PlanTear(){

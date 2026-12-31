@@ -8,26 +8,39 @@ using System.Windows.Threading;
 using System.Reflection;
 
 [assembly:AssemblyTitle("夜瞳")]
-[assembly:AssemblyVersion("3.3.42.0")]
-[assembly:AssemblyFileVersion("3.3.42.0")]
+[assembly:AssemblyVersion("3.3.43.0")]
+[assembly:AssemblyFileVersion("3.3.43.0")]
 
 partial class Signal {
     // One immutable palette feeds both clocks, the vector eyes and the panel.
     sealed class Palette {
         internal readonly SolidColorBrush accent,fringe,shade,silver,glint,reflection;
         internal readonly LinearGradientBrush iris;
-        internal Palette(string dark,string bright,string rim,string other,string shadow,string metal,string light,string bottom){
+        internal readonly SolidColorBrush control,selection,border,header;
+        static SolidColorBrush Blend(Color a,Color b,int percent){
+            var result=new SolidColorBrush(Color.FromRgb(
+                (byte)((a.R*(100-percent)+b.R*percent)/100),
+                (byte)((a.G*(100-percent)+b.G*percent)/100),
+                (byte)((a.B*(100-percent)+b.B*percent)/100)));
+            result.Freeze();return result;
+        }
+        internal Palette(string dark,string bright,string rim,string other,string shadow,string metal,string light,string bottom,string ui){
             iris=Wash(dark,bright);accent=Ink(rim);fringe=Ink(other);
             shade=Ink(shadow);silver=Ink(metal);glint=Ink(light);reflection=Ink(bottom);
+            control=Ink(ui);
+            var baseColor=Color.FromRgb(18,19,41);
+            selection=Blend(baseColor,control.Color,23);
+            border=Blend(baseColor,control.Color,55);
+            header=Blend(baseColor,control.Color,11);
         }
     }
     static readonly Palette[] looks={
-        new Palette("#65061F","#E0344D","#EC163D","#10C3DF","#8277B2","#CDC4EA","#76EE4157","#5090012B"),
-        new Palette("#390C73","#B668FC","#C278FF","#737CFF","#8153B6","#D9BEFC","#809E5CFF","#505110A2"),
-        new Palette("#073661","#57DEFF","#6CE5FF","#5172FF","#487DA6","#B5E6FF","#8057DFFF","#500D77BD"),
+        new Palette("#65061F","#E0344D","#EC163D","#10C3DF","#8277B2","#CDC4EA","#76EE4157","#5090012B","#FF94AD"),
+        new Palette("#390C73","#B668FC","#C278FF","#737CFF","#8153B6","#D9BEFC","#809E5CFF","#505110A2","#D2A5FF"),
+        new Palette("#073661","#57DEFF","#6CE5FF","#5172FF","#487DA6","#B5E6FF","#8057DFFF","#500D77BD","#86DFFF"),
         // Snow uses its painted eyes directly. The palette supplies the secondary effects.
-        new Palette("#9935B6","#B64ED3","#F3E6FF","#BE94EA","#B091C1","#F2E5FF","#48B952D6","#288D30AB"),
-        new Palette("#303748","#C5D0E1","#BEC8DB","#7B869F","#626C80","#C4CAD6","#75E2E7F5","#50535D73")
+        new Palette("#9935B6","#B64ED3","#F3E6FF","#BE94EA","#B091C1","#F2E5FF","#48B952D6","#288D30AB","#F3E8FF"),
+        new Palette("#303748","#C5D0E1","#BEC8DB","#7B869F","#626C80","#C4CAD6","#75E2E7F5","#50535D73","#C4CFE5")
     };
     Palette Look{get{return looks[theme];}}
     int Separation{get{return shift&&!reading?split:0;}}
@@ -187,11 +200,17 @@ partial class Signal {
             if(hot>40&&!illustration){r=105+hot/2;g=49+lum/3;blue=134+hot/2;}
             else if(hot>40){r=93+hot*7/16;g=68+lum/3;blue=145+hot/2;}
             else if(lum<35){r=76;g=71;blue=114;}
+            // Give the ink on light backgrounds a soft violet shadow, preserving whites.
+            if(illustration&&hot<=40&&lum<184){
+                int shade=(184-lum)/7;
+                r-=shade;g-=shade;blue-=shade*2/3;
+            }
             break;
         }
     }
     // The two built-in head crops have a five-row CRT pattern. Reject its
     // periodic edges while retaining the real contours and displaced strips.
+    static readonly Color graphite=Color.FromRgb(183,193,231);
     static int OutlineEdge(byte[] pixels,int i,int stride,bool stripPattern){
         int c=pixels[i+1];
         int dx=(i%stride+8<stride)?Math.Abs(pixels[i+9]-c):0;
@@ -348,7 +367,7 @@ partial class Signal {
         if(mix>0)DressSignal(data,mix,theme,w);
         if(theme!=0)for(int i=0;i<data.Length;i+=4){
             int b=data[i],g=data[i+1],r=data[i+2];
-            if(theme==4){b=216;g=172;r=164;}
+            if(theme==4){b=graphite.B;g=graphite.G;r=graphite.R;}
             else Tone(theme,ref r,ref g,ref b);
             data[i]=(byte)Clamp(b,0,255);data[i+1]=(byte)Clamp(g,0,255);data[i+2]=(byte)Clamp(r,0,255);
         }
@@ -466,7 +485,7 @@ partial class Signal {
                         edge+=(int)Math.Round((etched-edge)*gaze);
                         edge+=(int)Math.Round(gaze*Math.Max(0,etched-10)*.4);
                     }
-                    r=164;g=172;blue=216;alpha=alpha*Math.Min(240,Math.Max(0,edge-10)*2)/255;
+                    r=manual?164:graphite.R;g=manual?172:graphite.G;blue=manual?216:graphite.B;alpha=alpha*Math.Min(240,Math.Max(0,edge-10)*2)/255;
                 }
                 dst[i]=(byte)(Clamp(blue,0,255));
                 dst[i+1]=(byte)(Clamp(g,0,255));
