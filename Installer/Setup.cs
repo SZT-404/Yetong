@@ -11,7 +11,7 @@ using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media.Imaging;
 [assembly:AssemblyTitle("夜瞳 3 安装助手")]
-[assembly:AssemblyVersion("3.3.41.0")]
+[assembly:AssemblyVersion("3.3.42.0")]
 
 class Setup {
     const string title="夜瞳 3";
@@ -171,7 +171,7 @@ class Setup {
             if(!CLI("marketplace add "+Arg(FileAt("Extension")))){Warn("无法添加本地插件源。请在支持本地插件的 ChatGPT 打开后再修复安装。仍可使用「夜瞳调节」。");return;}
             File.WriteAllText(FileAt(".market"),"yetong-desktop");
         }
-        if(CLI("add yetong@yetong-desktop"))File.WriteAllText(FileAt(".plugin"),"3.3.41");
+        if(CLI("add yetong@yetong-desktop"))File.WriteAllText(FileAt(".plugin"),"3.3.42");
         else Warn("对话插件未启用。请从插件目录安装夜瞳，或直接使用调节卡。");
     }
     // Windows ReplaceFile may leave the previous file under an OS-generated
@@ -244,7 +244,7 @@ class Setup {
         Directory.CreateDirectory(menu);
         for(int i=0;i<3;i++)Shortcut(i,false);
         using(var key=Registry.CurrentUser.CreateSubKey(reg)){
-            key.SetValue("DisplayName","夜瞳 3 · 龙娘背景");key.SetValue("DisplayVersion","3.3.41");
+            key.SetValue("DisplayName","夜瞳 3 · 龙娘背景");key.SetValue("DisplayVersion","3.3.42");
             key.SetValue("DisplayIcon",exe);key.SetValue("InstallLocation",home);
             key.SetValue("UninstallString",Arg(manage)+" --remove");key.SetValue("NoModify",1);key.SetValue("NoRepair",1);
         }

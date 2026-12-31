@@ -27,7 +27,7 @@ partial class Signal {
         Find<Slider>("Amount").Value=strength;
         Check("Motion").IsChecked=dynamicLight;
         Check("Blink").IsChecked=blinkOn;Check("Tear").IsChecked=tearOn;Check("Opening").IsChecked=openingOn;
-        Find<Slider>("ReadLevel").Value=readLevel;
+
         Check("Reading").IsChecked=reading;
         Check("Theme"+theme).IsChecked=true;
         Find<Slider>("FocusPoint").Value=focus;
@@ -38,7 +38,18 @@ partial class Signal {
         syncing=false;
     }
     void PreviewPanel(){
+        var level=Find<Slider>("ReadLevel");
+        // Restrict only the displayed range. Keep the saved cap when the
+        // normal strength is temporarily lower or another control changes.
+        bool wasSyncing=syncing;
+        syncing=true;
+        try{
+            level.Maximum=ReadingLimit;
+            level.Value=Math.Min(readLevel,ReadingLimit);
+        }finally{syncing=wasSyncing;}
         Find<TextBlock>("Readout").Text=strength+"%";
+        Find<TextBlock>("StrengthLabel").Text=reading?"常规浓度":"背景浓度";
+        Find<Slider>("Amount").IsEnabled=!reading;
         var preview=Find<Image>("Portrait");
         preview.Source=ActiveArt();
         UpdateScan(VisualTreeHelper.GetDpi(plane).DpiScaleY);
@@ -46,36 +57,39 @@ partial class Signal {
         var badge=Find<TextBlock>("Badge");
         badge.Text="YETONG   /   "+themes[theme];
         badge.Foreground=Find<TextBlock>("Readout").Foreground=Find<TextBlock>("Current").Foreground=Look.silver;
-        Find<TextBlock>("EffectHint").Text=reading?"阅读中暂停分色和扫描线，退出后恢复。":
-            manual?"拖动取景调整自选图。扫描线设为 0% 可关闭。":
-            "左侧渐隐拉满只留人物，往左拖动可展开龙翼。"+(shift?"":"开启主题分色可调强度。");
-        Find<TextBlock>("ReplayHint").Text=manual?"自选图不播放开场":reading?"退出阅读后可重播":
-            paused?"请先显示背景":!SystemParameters.ClientAreaAnimation?"系统已关闭动画":
-            lifetime.Current==IntPtr.Zero?"请先打开聊天窗口":themes[theme]+" · 单击不会跳过";
-        Find<TextBlock>("Current").Text=(manual?"自选图":"龙娘")+" · "+themes[theme];
+        bool hasPhoto=File.Exists(customFile);
+        bool canPan=manual&&HasCrop;
+        Find<TextBlock>("EffectHint").Text=reading?"阅读中，部分效果暂停":manual?
+            (canPan?"":"图片已完整显示，无需取景"):"向左拖动渐隐滑块可展开龙翼";
+        var replay=Find<Button>("Replay");
+        bool hasHost=(docked&&dockHost!=IntPtr.Zero)||lifetime.Current!=IntPtr.Zero;
+        replay.IsEnabled=CanMove()&&hasHost;
+        Find<TextBlock>("ReplayHint").Text=manual?"自选图不播放动效":reading?"阅读中，动效暂停":
+            paused?"背景已关闭":!SystemParameters.ClientAreaAnimation?"系统动画已关闭":
+            !hasHost?"请先打开聊天窗口":themes[theme]+" · 开场预览";
+        Find<TextBlock>("Current").Text=manual?"自选图片":"内置龙娘";
         foreach(var k in new[]{"Split","Lines","Fade","FocusPoint"})
             Find<TextBlock>(k+"Val").Text=((int)Find<Slider>(k).Value)+"%";
-        Find<Slider>("FocusPoint").IsEnabled=manual;
+        Find<DockPanel>("FocusRow").Visibility=manual?Visibility.Visible:Visibility.Collapsed;
+        Find<Slider>("FocusPoint").IsEnabled=canPan;
         Check("Eyes").IsEnabled=!manual&&!reading;
-        Find<Button>("Replay").IsEnabled=CanMove()&&lifetime.Current!=IntPtr.Zero;
         foreach(var id in new[]{"Blink","Tear","Opening","Motion"})
-            Check(id).IsEnabled=!manual&&SystemParameters.ClientAreaAnimation;
+            Check(id).IsEnabled=CanMove();
         Find<Slider>("Fade").IsEnabled=!reading;
         if(reading)Find<TextBlock>("FadeVal").Text="自动";
         if(reading||!shift)Find<TextBlock>("SplitVal").Text="关闭";
         if(reading)Find<TextBlock>("LinesVal").Text="暂停";
-        if(!manual)Find<TextBlock>("FocusPointVal").Text="—";
-        Find<Button>("Original").IsEnabled=manual||File.Exists(customFile);
-        Find<TextBlock>("MotionHint").Text="　"+(manual?"自选图保持静止":!SystemParameters.ClientAreaAnimation?"系统已关闭动画":reading?"阅读中暂停，退出后恢复":"眼底、银饰、胸针与裙绣");
+        if(!canPan)Find<TextBlock>("FocusPointVal").Text="—";
+        Find<Button>("Original").Visibility=manual||hasPhoto?Visibility.Visible:Visibility.Collapsed;
         Find<DockPanel>("ReadRow").Visibility=reading?Visibility.Visible:Visibility.Collapsed;
-        Find<TextBlock>("ReadVal").Text=readLevel+"%";
+        Find<TextBlock>("ReadVal").Text=level.Value+"%";
         Check("Shift").IsEnabled=!reading;
         Check("Quiet").IsEnabled=!reading;
         Find<Slider>("Lines").IsEnabled=!reading;
         Find<Slider>("Split").IsEnabled=shift&&!reading;
-        Find<Button>("Forget").IsEnabled=File.Exists(customFile);
-        Find<Button>("Original").Content=manual?"内置龙娘":File.Exists(customFile)?"上次图片":"内置龙娘";
-        preview.Opacity=paused?.17:reading?Math.Min(readLevel,strength*.65)*.021:.32+strength*.012;
+        Find<Button>("Forget").Visibility=hasPhoto?Visibility.Visible:Visibility.Collapsed;
+        Find<Button>("Original").Content=manual?"内置龙娘":"上次图片";
+        preview.Opacity=paused?.17:reading?ReadingPower*.021:.32+strength*.012;
     }
     void ApplyPanel(){
         if(syncing||panel==null)return;
@@ -89,14 +103,14 @@ partial class Signal {
             if(Check("Place"+i).IsChecked==true)placement=i;
         }
         blinkOn=Check("Blink").IsChecked==true;tearOn=Check("Tear").IsChecked==true;openingOn=Check("Opening").IsChecked==true;
-        dynamicLight=Check("Motion").IsChecked==true;readLevel=(int)Find<Slider>("ReadLevel").Value;
+        dynamicLight=Check("Motion").IsChecked==true;
         reading=Check("Reading").IsChecked==true;
         for(int i=0;i<5;i++)if(Check("Theme"+i).IsChecked==true)theme=i;
         split=(int)Find<Slider>("Split").Value;lines=(int)Find<Slider>("Lines").Value;
         fadeWidth=(int)Find<Slider>("Fade").Value;focus=(int)Find<Slider>("FocusPoint").Value;
         ClearBeat();PreviewPanel();LayoutScene();Update();
         var status=Find<TextBlock>("Info");
-        status.Text=Save()?(docked?"已保存，下次启动沿用当前设置。":"已保存，下次启动沿用当前设置。"):"保存失败，请检查目录写入权限。";
+        status.Text=Save()?"":"保存失败，请检查目录写入权限。";
     }
     void BuildPanel(){
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Panel.xaml"))
@@ -124,6 +138,9 @@ partial class Signal {
             string key=k;Find<Slider>(key).ValueChanged+=delegate{
                 if(syncing||panel==null)return;
                 Find<TextBlock>(key+"Val").Text=(int)Find<Slider>(key).Value+"%";
+                // Capture the value before a right-click or another action refreshes the card.
+                if(key=="Split")split=(int)Find<Slider>(key).Value;
+                if(key=="FocusPoint")focus=(int)Find<Slider>(key).Value;
                 if(key=="Lines"){
                     lines=(int)Find<Slider>(key).Value;
                     UpdateScan(VisualTreeHelper.GetDpi(plane).DpiScaleY);
@@ -156,16 +173,19 @@ partial class Signal {
             catch{Find<TextBlock>("Info").Text="副本正在使用，请稍后再试。";}
         };
         Find<Button>("Guide").Click+=delegate{Launch("使用说明.txt","");};
-        Find<Button>("Uninstall").IsEnabled=File.Exists(Path.Combine(root,"Manage.exe"));
+        Find<Button>("Uninstall").Visibility=File.Exists(Path.Combine(root,"Manage.exe"))?Visibility.Visible:Visibility.Collapsed;
         Find<Button>("Uninstall").Click+=delegate{Launch("Manage.exe","--remove");};
-        Find<Slider>("ReadLevel").ValueChanged+=delegate{ApplyPanel();};
+        Find<Slider>("ReadLevel").ValueChanged+=delegate{
+            if(syncing||panel==null)return;
+            readLevel=(int)Find<Slider>("ReadLevel").Value;ApplyPanel();
+        };
         Find<Slider>("Amount").ValueChanged+=delegate{ApplyPanel();};
         Find<Button>("Reset").Click+=delegate{
             DefaultExtra();strength=DefaultStrength;size=placement=1;paused=false;quiet=highlight=shift=true;
             RefreshPanel();ApplyPanel();
         };
         Find<Button>("CopyCode").Click+=delegate{Copy();};
-        Find<Button>("Stop").Click+=delegate{Close();};
+        Find<Button>("Stop").Click+=delegate{panel.Close();if(!disposed)Close();};
         Find<Button>("Replay").Click+=delegate{Replay(true);};
         Find<Button>("Done").Click+=delegate{if(panel!=null)panel.Close();};
         panel.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e){

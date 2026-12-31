@@ -8,8 +8,8 @@ using System.Windows.Threading;
 using System.Reflection;
 
 [assembly:AssemblyTitle("夜瞳")]
-[assembly:AssemblyVersion("3.3.41.0")]
-[assembly:AssemblyFileVersion("3.3.41.0")]
+[assembly:AssemblyVersion("3.3.42.0")]
+[assembly:AssemblyFileVersion("3.3.42.0")]
 
 partial class Signal {
     // One immutable palette feeds both clocks, the vector eyes and the panel.
@@ -123,8 +123,16 @@ partial class Signal {
         Commit(tmp,customFile);
         imported=img;focus=50;manual=true;renderKey="";importError=null;
     }
+    const int CropWidth=825,CropHeight=992;
+    bool HasCrop{
+        get{
+            if(imported==null)return false;
+            double k=Math.Max((double)CropWidth/imported.PixelWidth,(double)CropHeight/imported.PixelHeight);
+            return k*imported.PixelWidth-CropWidth>=1 || k*imported.PixelHeight-CropHeight>=1;
+        }
+    }
     BitmapSource FitCustom(){
-        const int W=1586,H=992,V=825;
+        const int W=1586,H=CropHeight,V=CropWidth;
         double k=Math.Max((double)V/imported.PixelWidth,(double)H/imported.PixelHeight);
         double w=k*imported.PixelWidth,h=k*imported.PixelHeight;
         var visual=new DrawingVisual();

@@ -45,11 +45,11 @@
    <TextBlock FontSize="13" Foreground="#B5B4DE" Margin="1,6,0,0" x:Name="Badge" Text="YETONG   /   3.3"/>
   </StackPanel>
  </Grid>
- <StackPanel Margin="21,13,21,17">
+ <StackPanel Margin="21,10,21,13">
   <DockPanel Margin="2,3,2,14"><ToggleButton x:Name="Enabled" DockPanel.Dock="Right" AutomationProperties.Name="显示背景" Style="{StaticResource Switch}"/><TextBlock FontWeight="SemiBold" FontSize="15" Text="显示背景"/></DockPanel>
 
   <UniformGrid Rows="1" Margin="0,0,0,10"><RadioButton GroupName="Tab" x:Name="Tab0" Content="主题"/><RadioButton GroupName="Tab" x:Name="Tab1" Content="效果"/><RadioButton GroupName="Tab" x:Name="Tab3" Content="动效"/><RadioButton GroupName="Tab" x:Name="Tab2" Content="选项"/></UniformGrid>
-  <Grid MinHeight="302">
+  <Grid MinHeight="288">
    <StackPanel x:Name="Page0">
    <Border Background="#1B1D38" CornerRadius="12" Padding="12,10">
     <StackPanel>
@@ -58,49 +58,45 @@
     </StackPanel>
    </Border>
      <Border CornerRadius="12" Margin="0,10,0,0" Background="#1B1D38" Padding="17,14,17,8"><StackPanel>
-   <DockPanel><TextBlock x:Name="Readout" Foreground="#C7BBFF" FontWeight="SemiBold" DockPanel.Dock="Right"/><TextBlock Text="背景浓度"/></DockPanel>
+   <DockPanel><TextBlock x:Name="Readout" Foreground="#C7BBFF" FontWeight="SemiBold" DockPanel.Dock="Right"/><TextBlock x:Name="StrengthLabel" Text="背景浓度"/></DockPanel>
    <Slider x:Name="Amount" Foreground="#AF98FF" AutomationProperties.Name="背景浓度" Minimum="6" Maximum="52" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Margin="0,9,0,3"/>
-   <DockPanel Margin="0,7"><TextBlock Width="96" VerticalAlignment="Center" Text="尺寸"/><Border Background="#101127" CornerRadius="8" Padding="3"><UniformGrid Rows="1"><RadioButton x:Name="Size0" GroupName="Size" Content="小"/><RadioButton x:Name="Size1" GroupName="Size" Content="中"/><RadioButton x:Name="Size2" GroupName="Size" Content="大"/></UniformGrid></Border></DockPanel>
-   <DockPanel Margin="0,7"><TextBlock Width="96" VerticalAlignment="Center" Text="位置"/><Border Background="#101127" CornerRadius="8" Padding="3"><UniformGrid Rows="1"><RadioButton x:Name="Place0" GroupName="Place" Content="靠上"/><RadioButton x:Name="Place1" GroupName="Place" Content="标准"/><RadioButton x:Name="Place2" GroupName="Place" Content="靠下"/></UniformGrid></Border></DockPanel>
+   <DockPanel Margin="0,6"><TextBlock Width="96" VerticalAlignment="Center" Text="尺寸"/><Border Background="#101127" CornerRadius="8" Padding="3"><UniformGrid Rows="1"><RadioButton x:Name="Size0" GroupName="Size" Content="小"/><RadioButton x:Name="Size1" GroupName="Size" Content="中"/><RadioButton x:Name="Size2" GroupName="Size" Content="大"/></UniformGrid></Border></DockPanel>
+   <DockPanel Margin="0,6"><TextBlock Width="96" VerticalAlignment="Center" Text="位置"/><Border Background="#101127" CornerRadius="8" Padding="3"><UniformGrid Rows="1"><RadioButton x:Name="Place0" GroupName="Place" Content="靠上"/><RadioButton x:Name="Place1" GroupName="Place" Content="标准"/><RadioButton x:Name="Place2" GroupName="Place" Content="靠下"/></UniformGrid></Border></DockPanel>
   </StackPanel></Border>
 
   </StackPanel>
   <StackPanel x:Name="Page1" Visibility="Collapsed">
    <Border Background="#1B1D38" CornerRadius="12" Padding="16,8">
     <StackPanel>
-     <DockPanel Margin="0,5"><ToggleButton x:Name="AvoidPreview" AutomationProperties.Name="右侧避让" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><TextBlock VerticalAlignment="Center" Text="右侧避让"/></DockPanel>
-     <TextBlock Foreground="#BFC0DF" TextWrapping="Wrap" FontSize="12" Margin="0,0,2,5" Text="打开右侧预览时隐藏背景，收起预览后立即开始淡入，约 0.2 秒恢复到原有浓度。"/>
-     <DockPanel Margin="0,7"><ToggleButton x:Name="Quiet" AutomationProperties.Name="对话区减淡" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><TextBlock VerticalAlignment="Center" Text="对话区减淡"/></DockPanel><DockPanel Margin="0,7"><ToggleButton x:Name="Eyes" AutomationProperties.Name="加强眼神" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><TextBlock VerticalAlignment="Center" Text="加强眼神"/></DockPanel><DockPanel Margin="0,7"><ToggleButton x:Name="Shift" AutomationProperties.Name="主题分色" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><TextBlock VerticalAlignment="Center" Text="主题分色"/></DockPanel><DockPanel Margin="0,7"><TextBlock Width="90" VerticalAlignment="Center" Text="分色强度"/><TextBlock x:Name="SplitVal" DockPanel.Dock="Right" Width="44" TextAlignment="Right" Foreground="#D6CCFF"/><Slider x:Name="Split" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="分色强度"/></DockPanel><DockPanel Margin="0,7"><TextBlock Width="90" VerticalAlignment="Center" Text="加强扫描线"/><TextBlock x:Name="LinesVal" DockPanel.Dock="Right" Width="44" TextAlignment="Right" Foreground="#D6CCFF"/><Slider x:Name="Lines" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="加强扫描线"/></DockPanel><DockPanel Margin="0,7"><TextBlock Width="90" VerticalAlignment="Center" Text="左侧渐隐"/><TextBlock x:Name="FadeVal" DockPanel.Dock="Right" Width="44" TextAlignment="Right" Foreground="#D6CCFF"/><Slider x:Name="Fade" ToolTip="向右拉满只保留头部和身体，向左拖动逐渐展开背景。" Minimum="0" Maximum="75" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="左侧渐隐"/></DockPanel><DockPanel Margin="0,7"><TextBlock Width="90" VerticalAlignment="Center" Text="自选图取景"/><TextBlock x:Name="FocusPointVal" DockPanel.Dock="Right" Width="44" TextAlignment="Right" Foreground="#D6CCFF"/><Slider x:Name="FocusPoint" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="自选图取景"/></DockPanel></StackPanel>
+     <DockPanel Margin="0,5"><ToggleButton x:Name="AvoidPreview" ToolTip="预览文件时暂时隐藏背景" AutomationProperties.Name="右侧避让" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><TextBlock VerticalAlignment="Center" Text="右侧避让"/></DockPanel>
+     <DockPanel Margin="0,6"><ToggleButton x:Name="Quiet" AutomationProperties.Name="对话区减淡" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><TextBlock VerticalAlignment="Center" Text="对话区减淡"/></DockPanel><DockPanel Margin="0,6"><ToggleButton x:Name="Eyes" AutomationProperties.Name="加强眼神" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><TextBlock VerticalAlignment="Center" Text="加强眼神"/></DockPanel><DockPanel Margin="0,6"><ToggleButton x:Name="Shift" AutomationProperties.Name="主题分色" DockPanel.Dock="Right" Style="{StaticResource Switch}"/><TextBlock VerticalAlignment="Center" Text="主题分色"/></DockPanel><DockPanel Margin="0,6"><TextBlock Width="90" VerticalAlignment="Center" Text="分色强度"/><TextBlock x:Name="SplitVal" DockPanel.Dock="Right" Width="44" TextAlignment="Right" Foreground="#D6CCFF"/><Slider x:Name="Split" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="分色强度"/></DockPanel><DockPanel Margin="0,6"><TextBlock Width="90" VerticalAlignment="Center" Text="加强扫描线"/><TextBlock x:Name="LinesVal" DockPanel.Dock="Right" Width="44" TextAlignment="Right" Foreground="#D6CCFF"/><Slider x:Name="Lines" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="加强扫描线"/></DockPanel><DockPanel Margin="0,6"><TextBlock Width="90" VerticalAlignment="Center" Text="左侧渐隐"/><TextBlock x:Name="FadeVal" DockPanel.Dock="Right" Width="44" TextAlignment="Right" Foreground="#D6CCFF"/><Slider x:Name="Fade" ToolTip="向右拉满只保留头部和身体，向左拖动逐渐展开背景。" Minimum="0" Maximum="75" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="左侧渐隐"/></DockPanel><DockPanel x:Name="FocusRow" Margin="0,6"><TextBlock Width="90" VerticalAlignment="Center" Text="自选图取景"/><TextBlock x:Name="FocusPointVal" DockPanel.Dock="Right" Width="44" TextAlignment="Right" Foreground="#D6CCFF"/><Slider x:Name="FocusPoint" ToolTip="横图左右移动，竖图上下移动" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="自选图取景"/></DockPanel></StackPanel>
    </Border>
-   <TextBlock Margin="6,8,6,0" TextWrapping="Wrap" Foreground="#AFB3D6" FontSize="12" x:Name="EffectHint" Text="扫描线实时预览，设为 0% 保留原画纹理。"/>
+   <TextBlock Margin="6,8,6,0" TextWrapping="Wrap" Foreground="#AFB3D6" FontSize="12" x:Name="EffectHint" Text=""/>
   </StackPanel>
   <StackPanel x:Name="Page3" Visibility="Collapsed">
    <Border Background="#1B1D38" CornerRadius="12" Padding="16,12"><StackPanel>
-   <DockPanel Margin="0,9"><ToggleButton x:Name="Blink" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="偶尔眨眼"/><TextBlock Text="偶尔眨眼" VerticalAlignment="Center"/><TextBlock Text="　自然闭合，随机间隔" FontSize="12" Foreground="#A8ACCB" VerticalAlignment="Center"/></DockPanel>
-   <DockPanel Margin="0,9"><ToggleButton x:Name="Tear" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="信号错位"/><TextBlock Text="信号错位" VerticalAlignment="Center"/><TextBlock Text="　每 6～7 秒短暂错位" FontSize="12" Foreground="#A8ACCB" VerticalAlignment="Center"/></DockPanel>
-   <DockPanel Margin="0,9"><ToggleButton x:Name="Opening" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="启动动画"/><TextBlock Text="启动动画" VerticalAlignment="Center"/><TextBlock Text="　夜色亮瞳，眨眼后拉远" FontSize="12" Foreground="#A8ACCB" VerticalAlignment="Center"/></DockPanel>
+   <DockPanel Margin="0,9"><ToggleButton x:Name="Motion" ToolTip="眼睛、发饰和礼服依次泛光" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="动态微光"/><TextBlock Text="动态微光" VerticalAlignment="Center"/></DockPanel>
+   <DockPanel Margin="0,9"><ToggleButton x:Name="Blink" ToolTip="仅控制聊天时的眨眼" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="日常眨眼"/><TextBlock Text="日常眨眼" VerticalAlignment="Center"/></DockPanel>
+   <DockPanel Margin="0,9"><ToggleButton x:Name="Tear" ToolTip="日常每 6～7 秒短暂错位，也控制开场错位" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="信号错位"/><TextBlock Text="信号错位" VerticalAlignment="Center"/></DockPanel>
+   <DockPanel Margin="0,9"><ToggleButton x:Name="Opening" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="启动时播放开场"/><TextBlock Text="启动时播放开场" VerticalAlignment="Center"/></DockPanel>
     <Separator Margin="0,11" Background="#373955"/>
-    <DockPanel Margin="0,3"><Button x:Name="Replay" DockPanel.Dock="Right" Content="重播开场" Background="#51487D" Foreground="#F6F3FF"/><TextBlock x:Name="ReplayHint" Text="单击不会跳过" VerticalAlignment="Center" Foreground="#D6CCFF"/></DockPanel>
+    <DockPanel Margin="0,3"><Button x:Name="Replay" DockPanel.Dock="Right" Content="重播开场" Background="#51487D" Foreground="#F6F3FF"/><TextBlock x:Name="ReplayHint" Text="" VerticalAlignment="Center" Foreground="#D6CCFF"/></DockPanel>
    </StackPanel></Border>
-   <TextBlock Margin="6,10,6,0" FontSize="12" Foreground="#AFB3D6" TextWrapping="Wrap" Text="动效仅用于内置龙娘。阅读模式、隐藏背景或系统关闭动画时暂停。"/>
   </StackPanel>
   <StackPanel x:Name="Page2" Visibility="Collapsed">
    <Border Background="#1B1D38" CornerRadius="12" Padding="16,10"><StackPanel>
-    <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#BFC0DF" Margin="0,4,0,14" Text="按住「夜瞳调节」可拖动按钮，右键可切换阅读模式。"/>
+    <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#BFC0DF" Margin="0,4,0,14" Text="按住「夜瞳调节」可拖动。"/>
     <WrapPanel><Button x:Name="Recenter" Content="按钮归位"/><Button x:Name="Forget" Content="移除图片副本" Margin="8,0,0,0"/></WrapPanel>
     <Separator Margin="0,17" Background="#373955"/>
-    <TextBlock FontWeight="SemiBold" Text="夜瞳  3.3.41   ·   非官方桌面美化工具"/>
-    <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,6,0,12" Foreground="#BFC0DF" Text="总开关在 ChatGPT 的「插件 → 已安装 → 夜瞳」。仅支持已安装并联动的本地插件。"/>
-    <WrapPanel><Button x:Name="Guide" Content="使用说明"/><Button x:Name="Uninstall" Content="卸载夜瞳" Margin="8,0,0,0"/></WrapPanel>
+    <TextBlock FontWeight="SemiBold" Text="夜瞳  3.3.42   ·   柿子汤   ·   非官方作品"/>
+    <WrapPanel Margin="0,12,0,0"><Button x:Name="Guide" Content="使用说明"/><Button x:Name="Uninstall" Content="卸载夜瞳" Margin="8,0,0,0"/><Button x:Name="Stop" Content="退出夜瞳" Foreground="#FFD2DB" Margin="8,0,0,0"/></WrapPanel>
    </StackPanel></Border>
   </StackPanel>
   </Grid>
-  <DockPanel Margin="3,5,3,8"><ToggleButton x:Name="Motion" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="动态微光"/><TextBlock Text="动态微光" VerticalAlignment="Center"/><TextBlock x:Name="MotionHint" Text="　眼底、银饰与红宝石" FontSize="12" Foreground="#A8ACCB" VerticalAlignment="Center"/></DockPanel>
-  <DockPanel Margin="3,4,3,2"><ToggleButton x:Name="Reading" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="阅读模式"/><TextBlock Text="阅读模式" VerticalAlignment="Center"/><TextBlock Text="　右键「夜瞳调节」快速切换" FontSize="12" Foreground="#A8ACCB" VerticalAlignment="Center"/></DockPanel>
-  <DockPanel x:Name="ReadRow" Margin="3,9,3,3" Visibility="Collapsed"><TextBlock VerticalAlignment="Center" Width="96" Text="阅读浓度上限"/><TextBlock x:Name="ReadVal" Width="44" TextAlignment="Right" DockPanel.Dock="Right" Foreground="#D6CCFF"/><Slider x:Name="ReadLevel" Minimum="0" Maximum="20" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="阅读浓度上限"/></DockPanel>
-  <TextBlock x:Name="Info" Foreground="#AAAACA" FontSize="12" Margin="1,8,0,9" TextWrapping="Wrap" Text="更改会自动保存。关闭设置不影响背景。"/>
+  <DockPanel Margin="3,4,3,2"><ToggleButton x:Name="Reading" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="阅读模式"/><TextBlock Text="阅读模式" VerticalAlignment="Center"/><TextBlock Text="　右键「夜瞳调节」切换" FontSize="12" Foreground="#A8ACCB" VerticalAlignment="Center"/></DockPanel>
+  <DockPanel x:Name="ReadRow" Margin="3,6,3,0" Visibility="Collapsed"><TextBlock VerticalAlignment="Center" Width="96" Text="阅读浓度"/><TextBlock x:Name="ReadVal" Width="44" TextAlignment="Right" DockPanel.Dock="Right" Foreground="#D6CCFF"/><Slider x:Name="ReadLevel" ToolTip="最高为背景浓度的 65%，不超过 20%" Minimum="0" Maximum="20" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" AutomationProperties.Name="阅读浓度"/></DockPanel>
+  <TextBlock x:Name="Info" Foreground="#AAAACA" FontSize="12" Margin="1,4,0,6" TextWrapping="Wrap" Text=""/>
   <DockPanel LastChildFill="False">
-   <Button x:Name="Stop" Content="退出夜瞳" Background="Transparent" Foreground="#DEABBC" DockPanel.Dock="Left"/>
    <Button x:Name="Done" DockPanel.Dock="Right" Content="完成" Background="#BBAEFF" Foreground="#17142F" IsCancel="True" MinWidth="64"/>
    <Button x:Name="Reset" DockPanel.Dock="Right" Content="恢复默认" Margin="0,0,8,0"/>
    <Button x:Name="CopyCode" DockPanel.Dock="Right" Content="复制主题码" Margin="0,0,8,0"/>

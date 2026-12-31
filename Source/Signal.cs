@@ -326,12 +326,20 @@ partial class Signal : Window {
         disposed=true;FinishOpening();cue.Stop();ToggleLights(false);UseFrames(false);timer.Stop();previewTimer.Stop();EndPlugin();
         Release(ref foregroundHook);Release(ref locationHook);Release(ref motionHook);
     }
-    void Copy(){
-        try{
-            Forms.Clipboard.SetText(File.ReadAllText(Path.Combine(root,"Themes",theme+".txt")).Trim());
-            Forms.MessageBox.Show("已复制主题码。请在 ChatGPT 外观设置中导入对应的浅色或深色主题。","夜瞳");
-        }catch(Exception e){Forms.MessageBox.Show(e.Message,"请在 Themes 目录中选择主题码");}
+    string ThemeCode(){
+        return File.ReadAllText(Path.Combine(root,"Themes",theme+".txt")).Trim();
     }
+    void Copy(){
+        var info=Find<TextBlock>("Info");
+        try{
+            Forms.Clipboard.SetText(ThemeCode());
+            info.Text=themes[theme]+"主题码已复制";
+        }catch(IOException){info.Text="未读取到主题码，请检查 Themes 目录。";}
+        catch(UnauthorizedAccessException){info.Text="无法读取主题码。";}
+        catch(System.Runtime.InteropServices.ExternalException){info.Text="剪贴板正忙，请重试。";}
+    }
+    int ReadingLimit{get{return Math.Min(20,(int)Math.Floor(strength*.65));}}
+    int ReadingPower{get{return Math.Min(readLevel,ReadingLimit);}}
     bool Save(){
         try{File.WriteAllText(prefs+".new",String.Join(",",strength,placement,highlight,size,shift,quiet,paused,theme,split,lines,fadeWidth,focus,manual?1:0,reading?1:0,anchorX,anchorY,0,dynamicLight?1:0,readLevel,blinkOn?1:0,tearOn?1:0,openingOn?1:0,avoidPreview?1:0));Commit(prefs+".new",prefs);return true;}catch(IOException){}catch(UnauthorizedAccessException){}return false;
     }
@@ -558,7 +566,7 @@ partial class Signal : Window {
         if(extend)h=Math.Min(h,Math.Round(w*dpi*992/(PortraitSide*span))/dpi);
         picture.Width=extend?w-Math.Round((w-w/span)*dpi)/dpi:w/span;picture.Height=h;Canvas.SetLeft(picture,w-picture.Width);Canvas.SetTop(picture,0);
         var active=ActiveArt();
-        double power=reading?Math.Min(readLevel,strength*.65):strength;
+        double power=reading?ReadingPower:strength;
         if(extend){
             // Share the same pixel boundary. Keep animated eyes and jewel in
             // the original coordinate space, above the continuous gown.

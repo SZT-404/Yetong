@@ -415,7 +415,7 @@ partial class Signal {
         long now=elapsed.ElapsedMilliseconds;
         if(now>=nextTear+152){nextTear=Math.Max(now+5500,nextTear+Gap());PlanTear();}
         if(now>=nextBlink+256)nextBlink=now+chance.Next(4850,9250);
-        if(Math.Abs(nextBlink-nextTear)<540)nextBlink=nextTear+chance.Next(610,1450);
+        if(blinkOn&&tearOn&&Math.Abs(nextBlink-nextTear)<540)nextBlink=nextTear+chance.Next(610,1450);
         if(blinkOn&&now>=nextBlink){
             if(stillFrame==null)stillFrame=ActiveArt();
             irisLight.Visibility=Visibility.Hidden;
@@ -433,7 +433,8 @@ partial class Signal {
             Schedule((int)((t<53?53:t<100?100:152)-t));return;
         }
         ClearBeat();
-        Schedule((int)Math.Max(1,Math.Min(nextBlink,nextTear)-now));
+        long next=blinkOn&&tearOn?Math.Min(nextBlink,nextTear):blinkOn?nextBlink:nextTear;
+        Schedule((int)Math.Max(1,next-now));
     }
     ImageSource cinemaArt,portraitArt;
     internal const int PullStart=Wake+1110, PullEnd=PullStart+2550, FadeChat=Settle;

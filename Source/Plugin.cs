@@ -286,8 +286,7 @@ partial class Signal {
                 Padding=new Thickness(1,10,1,9),BorderThickness=new Thickness(1),
                 BorderBrush=new SolidColorBrush(Color.FromRgb(78,73,118)),
                 Background=new SolidColorBrush(Color.FromRgb(16,17,38))};
-            Find<TextBlock>("Info").Text="自动保存，点「完成」或按 Esc 收起。";
-            Find<Button>("Stop").Visibility=Visibility.Collapsed;
+            PreviewPanel();
 
             Find<Image>("Portrait").Width=441;
             Canvas.SetTop(Find<Image>("Portrait"),-48);

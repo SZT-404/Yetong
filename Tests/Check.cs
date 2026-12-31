@@ -62,6 +62,93 @@ static bool GownColors(byte[] pixels,int theme){
     }
     return visible>500;
 }
+static void CheckPanelTools(){
+    var p=new Signal(true);
+    var t=typeof(Signal);var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+    Func<string,object> get=id=>t.GetField(id,flags).GetValue(p);
+    Action<string> call=id=>t.GetMethod(id,flags).Invoke(p,null);
+    call("BuildPanel");
+    var card=(Window)get("panel");
+    Func<string,Slider> slide=id=>(Slider)card.FindName(id);
+    Action<string> click=id=>{
+        var button=(ButtonBase)card.FindName(id);
+        if(!button.IsEnabled)throw new Exception("Unexpectedly disabled "+id);
+        var toggle=button as ToggleButton;
+        if(toggle!=null)toggle.IsChecked=toggle is RadioButton||toggle.IsChecked!=true;
+        button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+    };
+    click("Reset");
+    for(int i=0;i<4;i++){
+        click("Tab"+i);
+        for(int j=0;j<4;j++)Check(((StackPanel)card.FindName("Page"+j)).Visibility==
+            (j==i?Visibility.Visible:Visibility.Collapsed),"tab "+i+" page "+j);
+    }
+    Check(File.Exists("使用说明.txt")&&((Button)card.FindName("Uninstall")).Visibility==Visibility.Collapsed,"portable guide and options");
+    Check(((DockPanel)card.FindName("FocusRow")).Visibility==Visibility.Collapsed,"built-in hides custom framing");
+    var stage=(Grid)p.Content;
+    Func<byte[]> capture=()=>{
+        stage.Measure(new Size(1000,810));stage.Arrange(new Rect(0,0,1000,810));stage.UpdateLayout();
+        call("LayoutScene");stage.UpdateLayout();
+        var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(1000,810,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+        bmp.Render(stage);
+        var bytes=new byte[1000*810*4];bmp.CopyPixels(bytes,4000,0);return bytes;
+    };
+    Action<string,Action> changes=(label,edit)=>{
+        var a=capture();edit();var b=capture();int n=0;
+        for(int i=0;i<a.Length;i+=4)if(a[i]!=b[i]||a[i+1]!=b[i+1]||a[i+2]!=b[i+2]||a[i+3]!=b[i+3])n++;
+        Check(n>10,label+" changed pixels "+n);
+    };
+    foreach(string id in new[]{"Quiet","Eyes","Shift"}){
+        changes(id,()=>click(id));
+        if(id=="Shift")Check(!slide("Split").IsEnabled,"split disabled when color separation off");
+        click(id);
+    }
+    foreach(string id in new[]{"Split","Lines","Fade","Amount"})
+        changes(id,()=>{slide(id).Value=id=="Amount"?40:id=="Lines"?100:0;call("ApplyPanel");});
+    for(int i=0;i<5;i++){
+        click("Theme"+i);
+        var code=(string)t.GetMethod("ThemeCode",flags).Invoke(p,null);
+        Check(code.StartsWith("codex-theme-v1:")&&code==File.ReadAllText("Themes/"+i+".txt").Trim(),"theme code "+i);
+    }
+    click("Reset");
+    for(int i=0;i<3;i++){
+        click("Size"+i);click("Place"+(2-i));
+        Check((int)get("size")==i&&(int)get("placement")==2-i,"size and placement "+i);
+    }
+    slide("Split").Value=37;
+    changes("reading",()=>click("Reading"));
+    var level=slide("ReadLevel");
+    Check(!slide("Amount").IsEnabled&&level.Maximum==13&&!((ToggleButton)card.FindName("Blink")).IsEnabled,"reading range and disabled controls");
+    changes("reading power",()=>level.Value=13);
+    click("Reading");slide("Amount").Value=10;
+    Check(level.Maximum==6&&level.Value==6,"effective cap tracks background");
+    slide("Amount").Value=20;
+    Check(level.Value==13,"higher saved cap restored");
+    slide("Split").Value=41;call("ToggleReading");call("ToggleReading");
+    Check(slide("Split").Value==41,"shortcut keeps pending split");
+    click("Enabled");Check((bool)get("paused")&&!((Button)card.FindName("Replay")).IsEnabled,"paused background blocks playback");click("Enabled");
+    click("Reset");
+    t.GetMethod("ImportPicture",flags).Invoke(p,new object[]{Path.GetFullPath("Art/Signal.png")});
+    call("RefreshPanel");call("ApplyPanel");
+    Check(slide("FocusPoint").IsEnabled&&!((ToggleButton)card.FindName("Eyes")).IsEnabled,"custom crop controls");
+    slide("FocusPoint").Value=0;call("ApplyPanel");
+    changes("custom framing",()=>{slide("FocusPoint").Value=100;call("ApplyPanel");});
+    slide("FocusPoint").Value=33;call("ToggleReading");call("ToggleReading");
+    Check(slide("FocusPoint").Value==33,"shortcut keeps pending focus");
+    click("Original");Check(!(bool)get("manual"),"switch to built-in");
+    click("Original");Check((bool)get("manual"),"reuse last picture");
+    var exact=new System.Windows.Media.Imaging.CroppedBitmap((System.Windows.Media.Imaging.BitmapSource)get("imported"),new Int32Rect(0,0,825,992));
+    t.GetField("imported",flags).SetValue(p,exact);
+    call("PreviewPanel");Check(!slide("FocusPoint").IsEnabled,"uncropped image disables framing");
+    click("Reset");
+    t.GetField("anchorX",flags).SetValue(p,42);t.GetField("anchorY",flags).SetValue(p,82);
+    click("Recenter");Check((int)get("anchorX")==-1&&(int)get("anchorY")==-1,"recenter button");
+    slide("Lines").Value=62;click("Done");Check(get("panel")==null,"done closes");
+    var reload=new Signal(true);Check((int)t.GetField("lines",flags).GetValue(reload)==62,"done saves pending slider");reload.Close();
+    call("BuildPanel");card=(Window)get("panel");click("Reset");click("Stop");
+    Check((bool)get("disposed")&&get("panel")==null,"exit closes isolated process window");
+}
+
 [STAThread]static int Main(){
 try{
 var a=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};var v=new Signal(true);
@@ -877,7 +964,7 @@ using(var f=File.Create("button.png"))png.Save(f);
 button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 var card=(Window)t.GetField("panel",flags).GetValue(v);
 Check(card!=null && (bool)t.GetField("docked",flags).GetValue(v),"opens chat card");
-card.Opacity=0;
+card.Opacity=0;Check(((Button)card.FindName("Stop")).Visibility==Visibility.Visible,"chat card offers exit");
 t.GetMethod("PlaceDock",flags).Invoke(v,new object[]{host});place(host);
 Check(card.IsVisible&&System.Windows.Automation.AutomationProperties.GetName(button)=="收起调节卡","open caption");
 button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
@@ -891,6 +978,6 @@ toggle.Invoke(v,new object[]{false});place(host);
 Check(!pill.IsVisible&&t.GetField("panel",flags).GetValue(v)==null&&(bool)t.GetField("nativeOff",flags).GetValue(v),"plugin off hides launcher");
 toggle.Invoke(v,new object[]{true});place(host);
 Check(pill.IsVisible&&!(bool)t.GetField("paused",flags).GetValue(v),"plugin on restores launcher and background");
-place(IntPtr.Zero);Check(!pill.IsVisible,"hidden outside app");fixture.Close();v.Close();v2.Close();return 0;
+place(IntPtr.Zero);Check(!pill.IsVisible,"hidden outside app");fixture.Close();v.Close();v2.Close();CheckPanelTools();return 0;
 }catch(Exception e){Console.WriteLine(e);return 1;}}
 }
